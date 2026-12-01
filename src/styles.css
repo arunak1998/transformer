@@ -371,6 +371,13 @@ button.wchip:hover { background: color-mix(in srgb, var(--c) 22%, var(--surface)
 .hero-visual { width: 100%; max-width: 560px; }
 .hero-sub { max-width: 58ch; font-size: var(--fs-lg); line-height: 1.55; color: var(--text-2); margin-bottom: var(--s5); }
 .hero-cta { display: flex; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
+.basics-strip { margin-top: var(--s7); }
+.basics-list { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s3); }
+@media (max-width: 1180px) { .basics-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .basics-list { grid-template-columns: 1fr; } }
+.basics-list li { display: flex; flex-direction: column; gap: 6px; padding: var(--s4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); font-size: var(--fs-sm); color: var(--text-2); }
+.basics-list b { font-size: var(--fs-base); line-height: 1.3; color: var(--text); }
+.basics-icon { font-size: 1.6rem; line-height: 1; }
 .outline { margin-top: var(--s7); }
 .outline-title { font-size: var(--fs-xl); margin-bottom: var(--s4); }
 .outline ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s2); }

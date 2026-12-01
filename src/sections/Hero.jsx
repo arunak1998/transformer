@@ -30,7 +30,7 @@ export default function Hero() {
             <a className="btn ghost big" href="#attention">Jump to attention</a>
           </div>
           <p className="muted small">
-            Starts with 6 basic ideas, then {READABLE.length} short chapters from tokenizer to text generation, plus {QUESTIONS.length} interview
+            Starts with 5 basic ideas, then {READABLE.length} short chapters from tokenizer to text generation, plus {QUESTIONS.length} interview
             questions.
           </p>
         </div>

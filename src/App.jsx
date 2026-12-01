@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { Sidebar, ProgressHeader, MobileNav } from './components/Navigation'
+import { Suspense, lazy, useCallback, useEffect, useRef } from 'react'
+import Layout from './components/Layout'
 import ChapterFooter from './components/ChapterFooter'
 import ChapterTop from './components/ChapterTop'
 import { ChapterWrapUp } from './components/ChapterGuide'
@@ -10,69 +10,37 @@ import useTheme from './hooks/useTheme'
 import useCompleted from './hooks/useCompleted'
 import { CHAPTERS, chapterIndex } from './lib/chapters'
 import Hero from './sections/Hero'
-import Basics from './sections/Basics'
-import Overview from './sections/Overview'
-import Tokenizer from './sections/Tokenizer'
-import Embeddings from './sections/Embeddings'
-import Positional from './sections/Positional'
-import SelfAttention from './sections/SelfAttention'
-import MultiHead from './sections/MultiHead'
-import EncoderBlock from './sections/EncoderBlock'
-import Decoder from './sections/Decoder'
-import Generation from './sections/Generation'
-import Recap from './sections/Recap'
-import InterviewPrep from './sections/InterviewPrep'
+
+// Each chapter is its own file, loaded when first needed, so the start screen stays light.
+const LOADERS = {
+  basics: () => import('./sections/Basics'),
+  overview: () => import('./sections/Overview'),
+  tokenizer: () => import('./sections/Tokenizer'),
+  embeddings: () => import('./sections/Embeddings'),
+  positional: () => import('./sections/Positional'),
+  attention: () => import('./sections/SelfAttention'),
+  multihead: () => import('./sections/MultiHead'),
+  encoder: () => import('./sections/EncoderBlock'),
+  decoder: () => import('./sections/Decoder'),
+  generation: () => import('./sections/Generation'),
+  recap: () => import('./sections/Recap'),
+  interview: () => import('./sections/InterviewPrep'),
+}
 
 const SCREENS = {
   start: Hero,
-  basics: Basics,
-  overview: Overview,
-  tokenizer: Tokenizer,
-  embeddings: Embeddings,
-  positional: Positional,
-  attention: SelfAttention,
-  multihead: MultiHead,
-  encoder: EncoderBlock,
-  decoder: Decoder,
-  generation: Generation,
-  recap: Recap,
-  interview: InterviewPrep,
+  ...Object.fromEntries(Object.entries(LOADERS).map(([id, load]) => [id, lazy(load)])),
 }
+
+// Once the page has settled, fetch the other chapters in the background so moving between them is instant.
+const preloadChapters = () => Object.values(LOADERS).forEach((load) => load())
 
 const SITE_TITLE = 'How Transformers Work — Interactive'
-
-function Credits() {
-  return (
-    <footer className="credits">
-      Prepared by <b>Arunkumar Ravichandran</b> · Based on “Attention Is All You Need”
-    </footer>
-  )
-}
-
-// The page frame: sidebar, progress, the chapter itself, phone navigation.
-function Layout({ route, completed, theme, onToggleTheme, isStatic, children }) {
-  const index = chapterIndex(route)
-  const chapter = CHAPTERS[index]
-  const nav = { route, completed, theme, onToggleTheme }
-
-  return (
-    <div className="shell" data-static={isStatic ? '' : undefined}>
-      <a className="skip-link" href="#main">Skip to content</a>
-      <Sidebar {...nav} />
-      <div className="content">
-        <ProgressHeader chapter={chapter} index={index} />
-        {children}
-        <Credits />
-      </div>
-      <MobileNav {...nav} chapter={chapter} index={index} />
-    </div>
-  )
-}
 
 // In the browser: one chapter per screen, chosen by the URL hash.
 export default function App() {
   const route = useRoute()
-  const [theme, toggleTheme] = useTheme()
+  const toggleTheme = useTheme()
   const [completed, markCompleted] = useCompleted()
   const main = useRef(null)
   const firstRender = useRef(true)
@@ -80,6 +48,11 @@ export default function App() {
   const index = chapterIndex(route)
   const Screen = SCREENS[route]
   const reachEnd = useCallback(() => markCompleted(route), [markCompleted, route])
+
+  useEffect(() => {
+    const id = setTimeout(preloadChapters, 2000)
+    return () => clearTimeout(id)
+  }, [])
 
   // New chapter: start at the top, update the tab title, and move keyboard focus to it.
   useEffect(() => {
@@ -92,34 +65,16 @@ export default function App() {
 
   return (
     <RunningExampleProvider>
-      <Layout route={route} completed={completed} theme={theme} onToggleTheme={toggleTheme}>
+      <Layout route={route} completed={completed} onToggleTheme={toggleTheme}>
         <main id="main" ref={main} tabIndex={-1} className="chapter" key={route}>
           {GUIDE[route] && GUIDE[route].example !== false && <ChapterTop route={route} />}
-          <Screen />
-          <ChapterWrapUp id={route} />
+          <Suspense fallback={<p className="loading">Loading the chapter…</p>}>
+            <Screen />
+            <ChapterWrapUp id={route} />
+          </Suspense>
           {route !== 'start' && <ChapterFooter index={index} onReachEnd={reachEnd} />}
         </main>
       </Layout>
     </RunningExampleProvider>
-  )
-}
-
-// At build time: every chapter in one HTML file, so search engines and tools that
-// don't run JavaScript can read all the text. Only the start screen is visible.
-export function StaticApp() {
-  return (
-    <Layout route="start" completed={new Set()} theme={null} onToggleTheme={() => {}} isStatic>
-      <main id="main" className="chapter">
-        {CHAPTERS.map(({ id }) => {
-          const Screen = SCREENS[id]
-          return (
-            <div key={id} hidden={id !== 'start'}>
-              <Screen />
-              <ChapterWrapUp id={id} />
-            </div>
-          )
-        })}
-      </main>
-    </Layout>
   )
 }

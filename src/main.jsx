@@ -1,16 +1,26 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import 'katex/dist/katex.min.css'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import './styles.css'
 import App from './App.jsx'
 
-// The built HTML holds a static copy of every chapter (see prerender.js) for tools
-// that don't run JavaScript. In the browser we replace it with the live app, which
-// shows one chapter at a time.
+import { routeFromHash } from './hooks/useRoute'
+
+// The built HTML (see prerender.js) already holds the start screen, and a hidden copy
+// of every chapter for tools that don't run JavaScript. The browser doesn't need the copy.
+document.getElementById('static-copy')?.remove()
+
 const root = document.getElementById('root')
-root.textContent = ''
-createRoot(root).render(
+const app = (
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 )
+
+// On the start screen React reuses the ready-made HTML. A link to a chapter draws that chapter instead.
+if (root.hasChildNodes() && routeFromHash(window.location.hash) === 'start') {
+  hydrateRoot(root, app)
+} else {
+  root.textContent = ''
+  document.documentElement.classList.remove('deep-link')
+  createRoot(root).render(app)
+}

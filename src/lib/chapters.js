@@ -2,7 +2,7 @@
 // the progress bar, the start screen and the Back / Next buttons.
 export const CHAPTERS = [
   { id: 'start', num: '', label: 'Start', progress: 'Start here' },
-  { id: 'basics', num: '', mark: '✦', label: 'Before you start', progress: 'Before you start · 6 basic ideas' },
+  { id: 'basics', num: '', mark: '✦', label: 'Before you start', progress: 'Before you start · 5 basic ideas' },
   { id: 'overview', num: '00', label: 'Big picture' },
   { id: 'tokenizer', num: '01', label: 'Tokenizer' },
   { id: 'embeddings', num: '02', label: 'Embeddings' },

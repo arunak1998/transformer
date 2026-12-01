@@ -33,12 +33,13 @@ function ChapterList({ route, completed, onPick }) {
   )
 }
 
-export function ThemeToggle({ theme, onToggle }) {
-  const next = theme === 'dark' ? 'light' : 'dark'
+// Both labels are always there and CSS shows the one for the current theme, so the
+// ready-made HTML matches every reader's first draw, whatever theme they saved.
+export function ThemeToggle({ onToggle }) {
   return (
     <button type="button" className="theme-toggle" onClick={onToggle}>
-      <span aria-hidden="true">{next === 'dark' ? '☾' : '☀'}</span>
-      Switch to {next} mode
+      <span className="when-dark"><span aria-hidden="true">☀</span> Switch to light mode</span>
+      <span className="when-light"><span aria-hidden="true">☾</span> Switch to dark mode</span>
     </button>
   )
 }
@@ -52,7 +53,7 @@ function Track({ index }) {
 }
 
 // Desktop: a fixed sidebar with every chapter.
-export function Sidebar({ route, completed, theme, onToggleTheme }) {
+export function Sidebar({ route, completed, onToggleTheme }) {
   const finished = NUMBERED.filter((c) => completed.has(c.id)).length
   return (
     <aside className="sidebar">
@@ -62,7 +63,7 @@ export function Sidebar({ route, completed, theme, onToggleTheme }) {
       </nav>
       <div className="sidebar-foot">
         <span className="muted small">{finished} of {NUMBERED.length} chapters finished</span>
-        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+        <ThemeToggle onToggle={onToggleTheme} />
       </div>
     </aside>
   )
@@ -79,7 +80,7 @@ export function ProgressHeader({ chapter, index }) {
 }
 
 // Phone: a bar at the bottom of the screen that opens the chapter list as a sheet.
-export function MobileNav({ chapter, index, route, completed, theme, onToggleTheme }) {
+export function MobileNav({ chapter, index, route, completed, onToggleTheme }) {
   const dialog = useRef(null)
   const open = () => dialog.current.showModal()
   const close = () => dialog.current.close()
@@ -101,7 +102,7 @@ export function MobileNav({ chapter, index, route, completed, theme, onToggleThe
             <button type="button" className="icon-btn" onClick={close} aria-label="Close the chapter list">✕</button>
           </div>
           <ChapterList route={route} completed={completed} onPick={close} />
-          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <ThemeToggle onToggle={onToggleTheme} />
         </div>
       </dialog>
     </>

@@ -1,14 +1,26 @@
 import { useState } from 'react'
 import Section from '../components/Section'
+import Flashcards from '../components/Flashcards'
 import Tex from '../components/Tex'
 import { TOPICS, LEVELS, QUESTIONS, CHEAT_SHEET, TIPS } from '../lib/interviewQuestions'
 
 const ALL = 'All'
 
+// Print only the cheat sheet: a class on <html> tells the print styles what to keep.
+const printCheatSheet = () => {
+  const root = document.documentElement
+  root.classList.add('print-cheat')
+  window.addEventListener('afterprint', () => root.classList.remove('print-cheat'), { once: true })
+  window.print()
+}
+
 function CheatSheet() {
   return (
-    <div className="panel">
-      <h4>⚡ Formula cheat sheet</h4>
+    <div className="panel cheat-panel">
+      <div className="cheat-head">
+        <h4>⚡ Formula cheat sheet</h4>
+        <button type="button" className="btn ghost small-btn no-print" onClick={printCheatSheet}>🖨 Print or save as PDF</button>
+      </div>
       <p className="muted">Every formula, read left to right as simple steps. Learn the steps first; the formula is just the short way to write them.</p>
       <div className="cheat">
         {CHEAT_SHEET.map((c) => (
@@ -58,12 +70,28 @@ function QuestionCard({ item, index, open, onToggle }) {
   )
 }
 
-export default function InterviewPrep() {
-  const [topic, setTopic] = useState(ALL)
-  const [opened, setOpened] = useState(() => new Set())
+// Does a question match the chosen topic, level and search words?
+const matches = (item, { topic, level, query }) => {
+  const words = query.trim().toLowerCase()
+  const text = `${item.q} ${item.oneLiner} ${item.points.join(' ')}`.toLowerCase()
+  return (topic === ALL || item.topic === topic) && (level === ALL || item.level === level) && (!words || text.includes(words))
+}
 
-  const visible = QUESTIONS.map((item, index) => ({ item, index })).filter(({ item }) => topic === ALL || item.topic === topic)
-  const countFor = (t) => (t === ALL ? QUESTIONS.length : QUESTIONS.filter((q) => q.topic === t).length)
+function FilterPills({ options, value, onChange, label }) {
+  return (
+    <div className="iq-filters" role="group" aria-label={label}>
+      {options.map(([key, text]) => (
+        <button key={key} type="button" aria-pressed={key === value} className={`pill ${key === value ? 'active' : ''}`} onClick={() => onChange(key)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function QuestionList({ visible }) {
+  const [opened, setOpened] = useState(() => new Set())
+  const openCount = visible.filter((v) => opened.has(v.index)).length
 
   const setOpen = (index, isOpen) =>
     setOpened((prev) => {
@@ -73,14 +101,40 @@ export default function InterviewPrep() {
       return next
     })
 
-  const openAll = () => setOpened(new Set(visible.map((v) => v.index)))
-  const closeAll = () => setOpened(new Set())
-
   const practice = () => {
     const pick = visible[Math.floor(Math.random() * visible.length)].index
     setOpened(new Set([pick]))
     requestAnimationFrame(() => document.getElementById(`iq-${pick}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }
+
+  if (visible.length === 0) return <p className="flash-empty">No questions match these filters.</p>
+
+  return (
+    <>
+      <div className="iq-actions">
+        <button type="button" className="btn small-btn" onClick={practice}>🎲 Random question</button>
+        <button type="button" className="btn ghost small-btn" onClick={() => setOpened(new Set(visible.map((v) => v.index)))}>Open all</button>
+        <button type="button" className="btn ghost small-btn" onClick={() => setOpened(new Set())}>Close all</button>
+      </div>
+      <div className="iq-progress">
+        <span>Opened {openCount} of {visible.length}</span>
+        <div className="iq-progress-track"><div style={{ width: `${(openCount / visible.length) * 100}%` }} /></div>
+      </div>
+      <div className="iq-list">
+        {visible.map(({ item, index }) => (
+          <QuestionCard key={index} item={item} index={index} open={opened.has(index)} onToggle={(isOpen) => setOpen(index, isOpen)} />
+        ))}
+      </div>
+    </>
+  )
+}
+
+export default function InterviewPrep() {
+  const [filters, setFilters] = useState({ topic: ALL, level: ALL, query: '' })
+  const [mode, setMode] = useState('list')
+  const visible = QUESTIONS.map((item, index) => ({ item, index })).filter(({ item }) => matches(item, filters))
+  const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }))
+  const countFor = (t) => QUESTIONS.filter((q) => t === ALL || q.topic === t).length
 
   return (
     <Section
@@ -88,38 +142,22 @@ export default function InterviewPrep() {
       num="10"
       kicker="Bonus · Get interview-ready"
       title="Interview Preparation"
-      lead="The questions interviewers ask most often about Transformers, each with a one-line answer to say first and the key points to add. Try answering out loud before you open a card."
+      lead="The questions interviewers ask most often about Transformers, each with a one-line answer to say first and the key points to add. Try answering out loud before you look."
     >
       <CheatSheet />
 
       <div className="panel main-panel">
         <div className="iq-toolbar">
-          <div className="iq-filters">
-            {[ALL, ...TOPICS].map((t) => (
-              <button key={t} type="button" aria-pressed={t === topic} className={`pill ${t === topic ? 'active' : ''}`} onClick={() => setTopic(t)}>
-                {t} <span className="iq-count">{countFor(t)}</span>
-              </button>
-            ))}
-          </div>
-          <div className="iq-actions">
-            <button type="button" className="btn small-btn" onClick={practice}>🎲 Random question</button>
-            <button type="button" className="btn ghost small-btn" onClick={openAll}>Open all</button>
-            <button type="button" className="btn ghost small-btn" onClick={closeAll}>Close all</button>
-          </div>
+          <input className="text-input iq-search" type="search" placeholder="Search the questions…" aria-label="Search the questions"
+            value={filters.query} onChange={(e) => set('query')(e.target.value)} />
+          <FilterPills label="Mode" value={mode} onChange={setMode} options={[['list', '📋 List'], ['cards', '🃏 Flashcards']]} />
         </div>
+        <FilterPills label="Topic" value={filters.topic} onChange={set('topic')}
+          options={[ALL, ...TOPICS].map((t) => [t, `${t} (${countFor(t)})`])} />
+        <FilterPills label="Level" value={filters.level} onChange={set('level')}
+          options={[[ALL, 'All levels'], ...Object.entries(LEVELS).map(([n, name]) => [Number(n), name])]} />
 
-        <div className="iq-progress">
-          <span>Opened {visible.filter((v) => opened.has(v.index)).length} of {visible.length}</span>
-          <div className="iq-progress-track">
-            <div style={{ width: `${(visible.filter((v) => opened.has(v.index)).length / visible.length) * 100}%` }} />
-          </div>
-        </div>
-
-        <div className="iq-list">
-          {visible.map(({ item, index }) => (
-            <QuestionCard key={index} item={item} index={index} open={opened.has(index)} onToggle={(isOpen) => setOpen(index, isOpen)} />
-          ))}
-        </div>
+        {mode === 'list' ? <QuestionList visible={visible} /> : <Flashcards key={JSON.stringify(filters)} cards={visible} />}
       </div>
 
       <div className="panel">

@@ -8,6 +8,7 @@ Follow one sentence, **"The cat licked its paw"**, from raw text to the next pre
 
 | # | Chapter | What you can try |
 |---|---------|------------------|
+| ✦ | **Before you start** | Five simple ideas first: text becomes numbers, embeddings as a map of meaning, a model as adjustable numbers, learning from mistakes, next-word prediction |
 | 00 | **Big picture** | An encoder–decoder diagram where every box links to its chapter |
 | 01 | **Tokenizer** | Type text and watch it split into tokens and IDs, one step at a time |
 | 02 | **Embeddings** | See IDs become vectors, and find which words are closest in meaning |
@@ -18,7 +19,7 @@ Follow one sentence, **"The cat licked its paw"**, from raw text to the next pre
 | 07 | **Decoder** | Step through the sentence the way GPT-2 reads it: masked attention and its real next-token guesses. The original encoder–decoder translation demo is under "Explore more" |
 | 08 | **Generation** | Keep writing with GPT-2's real scores: temperature, top-k and top-p sliders, greedy picking vs sampling |
 | 09 | **Recap** | The whole journey on one page |
-| 10 | **Interview prep** | 22 common interview questions with one-line answers, a formula cheat sheet, topic filters and a random-question practice mode |
+| 10 | **Interview prep** | 22 common interview questions with one-line answers: search, topic and level filters, flashcards that remember what you know, and a printable formula cheat sheet |
 
 Each chapter also has a collapsed **"For the curious"** box with the real formulas and editable matrices.
 

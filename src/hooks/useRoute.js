@@ -11,7 +11,7 @@ export const routeFromHash = (hash) => {
 
 // The chapter on screen, read from the URL hash. Plain links like href="#attention" change it.
 export default function useRoute() {
-  const [route, setRoute] = useState(() => routeFromHash(window.location.hash))
+  const [route, setRoute] = useState(() => (typeof window === 'undefined' ? 'start' : routeFromHash(window.location.hash)))
 
   useEffect(() => {
     const onChange = () => setRoute(routeFromHash(window.location.hash))

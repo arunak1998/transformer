@@ -3,8 +3,12 @@ import Section from '../components/Section'
 import Callout from '../components/Callout'
 import Matrix from '../components/Matrix'
 import AttentionLines from '../components/AttentionLines'
-import Tex from '../components/Tex'
-import { TOKENS, X0, D_MODEL } from '../lib/demo'
+import DataBadge from '../components/DataBadge'
+import MathBlock from '../components/MathBlock'
+import RealHeads from '../components/RealHeads'
+import { useRunningExample } from '../state/RunningExample'
+import WordChip from '../components/WordChip'
+import { TOKENS, X0, D_MODEL, ROLE_COLOR } from '../lib/demo'
 import { multiHeadAttention } from '../lib/multihead'
 
 const WORDS = ['The', 'cat', 'licked', 'its', 'paw']
@@ -13,7 +17,7 @@ const WORDS = ['The', 'cat', 'licked', 'its', 'paw']
 // weights[w] = how word w spreads its attention over the 5 words (illustrative, hand-written).
 const HEADS = [
   {
-    name: 'Who?', emoji: '🕵️', color: '#ff7ab8', clue: 'who',
+    name: 'Who?', emoji: '🕵️', color: 'var(--h1)', clue: 'who',
     job: 'finds who is doing it',
     weights: [
       [0.2, 0.6, 0.05, 0.1, 0.05],
@@ -24,7 +28,7 @@ const HEADS = [
     ],
   },
   {
-    name: 'What?', emoji: '🔍', color: '#5ee0ff', clue: 'what',
+    name: 'What?', emoji: '🔍', color: 'var(--h2)', clue: 'what',
     job: 'finds what it is done to',
     weights: [
       [0.6, 0.2, 0.05, 0.05, 0.1],
@@ -35,7 +39,7 @@ const HEADS = [
     ],
   },
   {
-    name: 'Action?', emoji: '⚡', color: '#b6ff7a', clue: 'action',
+    name: 'Action?', emoji: '⚡', color: 'var(--h3)', clue: 'action',
     job: 'finds the verb',
     weights: [
       [0.5, 0.1, 0.3, 0.05, 0.05],
@@ -46,7 +50,7 @@ const HEADS = [
     ],
   },
   {
-    name: 'Next door', emoji: '👀', color: '#ffc46b', clue: 'neighbour',
+    name: 'Next door', emoji: '👀', color: 'var(--h4)', clue: 'neighbour',
     job: 'looks at the word just before',
     weights: [
       [0.8, 0.05, 0.05, 0.05, 0.05],
@@ -71,7 +75,10 @@ function HeadCard({ head, on, qi, toggle }) {
           <div className="mh-name">{head.emoji} Head: {head.name}</div>
           <div className="mh-job">{head.job}</div>
         </div>
-        <button className={`mh-switch ${on ? 'on' : ''}`} onClick={toggle} aria-label={`toggle ${head.name}`}><i /></button>
+        <button type="button" className={`mh-switch ${on ? 'on' : ''}`} onClick={toggle} aria-pressed={on} aria-label={`Head ${head.name}`}>
+          <span className="mh-switch-track" aria-hidden="true"><i /></span>
+          {on ? 'On' : 'Off'}
+        </button>
       </div>
       <AttentionLines tokens={WORDS} weights={row} selected={qi} source={`“${WORDS[qi]}”`} color={head.color} />
       <div className="mh-found">Found: <b>{found}</b></div>
@@ -90,7 +97,7 @@ function Team() {
   const toggle = (i) => setEnabled((e) => e.map((v, k) => (k === i ? !v : v)))
 
   return (
-    <div className="panel main-panel">
+    <div className="panel">
       <h4>A team of detectives reads: “The cat licked its paw”</h4>
       <p className="muted">
         Every head reads the same sentence but hunts for a different clue. Pick a word, then switch heads on and off to see what the word learns.
@@ -98,9 +105,9 @@ function Team() {
       <div className="focus-row">
         <span className="muted">Pick a word:</span>
         {WORDS.map((w, i) => (
-          <button key={w} className={`pill ${i === qi ? 'active' : ''}`} onClick={() => setQi(i)}>{w}</button>
+          <WordChip key={w} as="button" type="button" word={w} active={i === qi} aria-pressed={i === qi} onClick={() => setQi(i)} />
         ))}
-        <button className="btn ghost small-btn" onClick={() => setEnabled([true, true, true, true])}>all heads on</button>
+        <button type="button" className="btn ghost small-btn" onClick={() => setEnabled([true, true, true, true])}>All heads on</button>
       </div>
 
       <div className="mh-grid">
@@ -134,12 +141,14 @@ function Team() {
           That is why Transformers use many heads instead of one.
         </p>
       </div>
+      <DataBadge>The attention patterns are hand-written, so each head has one tidy job.</DataBadge>
     </div>
   )
 }
 
 export default function MultiHead() {
   const mha = multiHeadAttention(X0, 2, 3)
+  const { slug } = useRunningExample()
 
   return (
     <Section
@@ -149,33 +158,42 @@ export default function MultiHead() {
       title="Multi-Head Attention"
       lead="One attention can only follow one kind of clue at a time. So a Transformer runs several attentions side by side. Each one is called a head, and each learns to look for something different."
     >
-      <Team />
+      <RealHeads key={slug} />
 
-      <div className="grid-2">
-        <Callout type="intuition" title="In plain words">
-          Imagine four detectives reading one sentence. Each one hunts for a different clue, then they put all their notes together. Every head does
-          the Query / Key / Value steps you just learned, only with its own set of learned numbers.
-        </Callout>
-        <Callout type="warn" title="Honest note">
-          These patterns are hand-written to make the idea clear. Real heads learn their own jobs during training and are rarely this tidy, but
-          researchers do find heads that follow the previous word, link verbs to subjects, and more. The original paper used 8 heads.
-        </Callout>
-      </div>
+      <Callout type="intuition" title="In plain words">
+        Every head does the Query / Key / Value steps from the last chapter, only with its own learned numbers, so each can follow a different
+        kind of link. Nobody assigns the jobs: they appear during training. GPT-2 small has 12 heads in each of its 12 layers; the original
+        Transformer used 8.
+      </Callout>
+
+      <MathBlock
+        tex={'\\text{head}_i=\\text{Attention}(XW_i^Q,\\,XW_i^K,\\,XW_i^V),\\qquad \\text{MultiHead}(X)=\\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)\\,W^{O}'}
+        symbols={[
+          ['h', 'number of heads (12 in GPT-2 small)'],
+          ['W_i^Q, W_i^K, W_i^V', 'head i’s own learned matrices, 768 × 64 each', ROLE_COLOR.q],
+          ['W^O', 'one more learned matrix that mixes the glued heads, 768 × 768', ROLE_COLOR.score],
+        ]}
+      />
 
       <details className="more">
-        <summary>For the curious: the matrix version</summary>
-        <Tex block>{'\\text{MultiHead}(X)=\\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)\\,W^{O}'}</Tex>
+        <summary>Explore more: a team of detectives (hand-made)</summary>
+        <Team />
+      </details>
+
+      <details className="more">
+        <summary>Explore more: the matrix version, step by step</summary>
         <p className="muted small">
           Each head works on a slice of size d_model / h, so many heads cost about the same as one big one. Their outputs are glued side by side,
-          then one matrix W<sup>O</sup> mixes them. Example below: 2 heads on a 4-number input (random weights).
+          then one matrix W<sup>O</sup> mixes them. Example below: 2 heads on a 4-number input.
         </p>
+        <DataBadge kind="computed">Real multi-head math, but with random weights instead of trained ones.</DataBadge>
         <div className="visual-scroll">
           <div className="flow-row">
-            <Matrix name="glued heads" data={mha.concat} digits={2} color="#a78bfa" rowLabels={TOKENS} cellWidth={52} />
+            <Matrix name="glued heads" data={mha.concat} digits={2} color={ROLE_COLOR.x} rowLabels={TOKENS} cellWidth={52} />
             <div className="op">×</div>
-            <Matrix name="Wᴼ" data={mha.Wo} digits={1} color="#ffc46b" cellWidth={46} />
+            <Matrix name="Wᴼ" data={mha.Wo} digits={1} color={ROLE_COLOR.score} cellWidth={46} />
             <div className="op">=</div>
-            <Matrix name="output" data={mha.out} digits={2} color="#7affd0" rowLabels={TOKENS} cellWidth={52} />
+            <Matrix name="output" data={mha.out} digits={2} color={ROLE_COLOR.out} rowLabels={TOKENS} cellWidth={52} />
           </div>
         </div>
         <p className="muted small">d_model = {D_MODEL}.</p>

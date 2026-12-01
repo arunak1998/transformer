@@ -1,17 +1,9 @@
 import HeroDemo from '../components/HeroDemo'
+import { CHAPTERS } from '../lib/chapters'
 import { QUESTIONS } from '../lib/interviewQuestions'
 
-const CHAPTERS = [
-  ['01', 'Tokenizer', 'tokenizer'],
-  ['02', 'Embeddings', 'embeddings'],
-  ['03', 'Positions', 'positional'],
-  ['04', 'Attention', 'attention'],
-  ['05', 'Multi-head', 'multihead'],
-  ['06', 'Encoder', 'encoder'],
-  ['07', 'Decoder', 'decoder'],
-  ['08', 'Generation', 'generation'],
-  ['★', 'Interview prep', 'interview'],
-]
+const READABLE = CHAPTERS.filter((c) => c.num)
+const OUTLINE = CHAPTERS.filter((c) => c.id !== 'start')
 
 export default function Hero() {
   return (
@@ -30,18 +22,17 @@ export default function Hero() {
             actually work
           </h1>
           <p className="hero-sub">
-            Follow one sentence from raw text to the next word. Watch it get split into tokens, see words <b>pay attention</b> to each
-            other, and peek inside the encoder and decoder. Every step is interactive, and no PhD is needed.
+            Follow one sentence from raw text to the next word. Watch it get split into tokens, see words <b>pay attention</b> to each other,
+            and peek inside the encoder and decoder. Every step is interactive, and no PhD is needed.
           </p>
           <div className="hero-cta">
-            <a className="btn big" href="#overview">Start the journey →</a>
+            <a className="btn big" href="#basics">Start the journey →</a>
             <a className="btn ghost big" href="#attention">Jump to attention</a>
           </div>
-          <div className="hero-stats">
-            <div><b>8</b><span>chapters</span></div>
-            <div><b>15+</b><span>interactive demos</span></div>
-            <div><b>{QUESTIONS.length}</b><span>interview questions</span></div>
-          </div>
+          <p className="muted small">
+            Starts with 6 basic ideas, then {READABLE.length} short chapters from tokenizer to text generation, plus {QUESTIONS.length} interview
+            questions.
+          </p>
         </div>
 
         <div className="hero-visual">
@@ -49,10 +40,15 @@ export default function Hero() {
         </div>
       </div>
 
-      <nav className="chapters" aria-label="Chapters">
-        {CHAPTERS.map(([n, label, id]) => (
-          <a key={id} href={`#${id}`}><span>{n}</span>{label}</a>
-        ))}
+      <nav className="outline" aria-label="All chapters">
+        <h2 className="outline-title">What you’ll learn</h2>
+        <ol>
+          {OUTLINE.map((c) => (
+            <li key={c.id}>
+              <a href={`#${c.id}`}><span className="outline-num">{c.num || c.mark}</span>{c.label}</a>
+            </li>
+          ))}
+        </ol>
       </nav>
     </header>
   )

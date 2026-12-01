@@ -1,17 +1,16 @@
 import { StrictMode } from 'react'
-import { createRoot, hydrateRoot } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import './styles.css'
 import App from './App.jsx'
 
+// The built HTML holds a static copy of every chapter (see prerender.js) for tools
+// that don't run JavaScript. In the browser we replace it with the live app, which
+// shows one chapter at a time.
 const root = document.getElementById('root')
-const app = (
+root.textContent = ''
+createRoot(root).render(
   <StrictMode>
     <App />
-  </StrictMode>
+  </StrictMode>,
 )
-
-// The production build ships pre-rendered HTML (see prerender.js), so React
-// attaches to it. In `npm run dev` the root is empty, so it renders from scratch.
-if (root.hasChildNodes()) hydrateRoot(root, app)
-else createRoot(root).render(app)

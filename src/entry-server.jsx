@@ -1,11 +1,11 @@
 import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
-import App from './App.jsx'
+import { StaticApp } from './App.jsx'
 
-// Used at build time only: turns the whole page into plain HTML.
+// Used at build time only: turns every chapter into plain HTML.
 export const render = () =>
   renderToString(
     <StrictMode>
-      <App />
+      <StaticApp />
     </StrictMode>,
   )

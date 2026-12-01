@@ -2,8 +2,38 @@ import { useMemo, useState } from 'react'
 import Section from '../components/Section'
 import Callout from '../components/Callout'
 import { EXAMPLES, VOCAB, tokenizeText } from '../lib/vocab'
+import { wordColor } from '../lib/wordColors'
+import DataBadge from '../components/DataBadge'
+import WordChip from '../components/WordChip'
+import { useRunningExample } from '../state/RunningExample'
+import { continuesWord, tokenLabel } from '../lib/gpt2'
 
-const PALETTE = ['#ff7ab8', '#5ee0ff', '#b6ff7a', '#a78bfa', '#ffc46b', '#7affd0']
+// The running example as GPT-2's real tokenizer cuts it.
+function RealTokens() {
+  const { data } = useRunningExample()
+  return (
+    <div className="panel">
+      <h4>How GPT-2 really cuts “{data.text}”</h4>
+      <p className="muted">
+        GPT-2 has 50,257 pieces, learned from web text. Common words are one piece; others are cut. A piece that continues a word has a dashed
+        edge.
+      </p>
+      <div className="real-tokens">
+        {data.tokens.map((t, i) => (
+          <div key={i} className="real-token">
+            <WordChip word={tokenLabel(t.text)} className={continuesWord(t.text, i) ? 'cont' : ''} />
+            <span className="mono small">ID {t.id}</span>
+          </div>
+        ))}
+      </div>
+      <div className="tk-output">
+        <span className="muted small">What GPT-2 receives:</span>
+        <code>[{data.tokens.map((t) => t.id).join(', ')}]</code>
+      </div>
+      <DataBadge kind="computed">GPT-2’s real tokenizer and IDs.</DataBadge>
+    </div>
+  )
+}
 
 // For the "how was it split?" panel: shorten long lists of attempts.
 const shorten = (tried) => (tried.length > 4 ? [tried[0], tried[1], '…', tried[tried.length - 1]] : tried)
@@ -42,8 +72,6 @@ export default function Tokenizer() {
   const entry = words[Math.min(picked, words.length - 1)]
   const ids = words.flatMap((w) => w.steps.map((s) => s.id))
 
-  let colorIndex = 0
-
   return (
     <Section
       id="tokenizer"
@@ -56,10 +84,10 @@ export default function Tokenizer() {
         <div className="focus-row">
           <span className="muted">Try an example:</span>
           {EXAMPLES.map((e) => (
-            <button key={e} className={`pill small ${e === text ? 'active' : ''}`} onClick={() => { setText(e); setPicked(0) }}>{e}</button>
+            <button key={e} type="button" aria-pressed={e === text} className={`pill ${e === text ? 'active' : ''}`} onClick={() => { setText(e); setPicked(0) }}>{e}</button>
           ))}
         </div>
-        <input className="text-input" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} placeholder="or type your own…" />
+        <input className="text-input" aria-label="Text to tokenize" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} placeholder="or type your own…" />
 
         <div className="tk-flow">
           <div className="tk-labels">
@@ -69,13 +97,13 @@ export default function Tokenizer() {
           </div>
           <div className="tk-words">
             {words.map((w, wi) => (
-              <button key={wi} className={`tk-word ${wi === picked ? 'on' : ''}`} onClick={() => setPicked(wi)} title="Click to see how this word is split">
+              <button key={wi} type="button" aria-pressed={wi === picked} className={`tk-word ${wi === picked ? 'on' : ''}`} onClick={() => setPicked(wi)} title="Click to see how this word is split">
                 <div className="tk-original">{w.word}</div>
                 <div className="tk-pieces">
                   {w.steps.map((s, si) => {
-                    const c = s.piece === '<unk>' ? '#ff5c5c' : PALETTE[colorIndex++ % PALETTE.length]
+                    const unknown = s.piece === '<unk>'
                     return (
-                      <div key={si} className="tk-piece" style={{ '--c': c }}>
+                      <div key={si} className={`tk-piece ${unknown ? 'unk' : ''}`} style={{ '--c': unknown ? 'var(--bad)' : wordColor(s.piece) }}>
                         <div className="tk-text">{s.piece}</div>
                         <div className="tk-arrow">↓</div>
                         <div className="tk-id">{s.id}</div>
@@ -92,26 +120,27 @@ export default function Tokenizer() {
           <span className="muted small">What the model receives:</span>
           <code>[{ids.join(', ')}]</code>
         </div>
-        <p className="muted small">Click a word to see exactly how it was split. Red means “unknown piece”.</p>
+        <p className="muted small">Click a word to see exactly how it was split. A dashed <code>&lt;unk&gt;</code> piece means the vocabulary doesn’t have it.</p>
       </div>
 
       {entry && <WordSplitter entry={entry} />}
+      <RealTokens />
 
       <div className="grid-3">
-        <div className="card" style={{ '--c': '#ff7ab8' }}>
-          <h4>Letters only</h4>
+        <div className="card">
+          <h4>✕ Letters only</h4>
           <p className="muted small">unbelievable</p>
           <div className="mini-tokens">{[...'unbelievable'].map((c, i) => <span key={i}>{c}</span>)}</div>
           <p>12 tokens. Very long, and a single letter says little.</p>
         </div>
-        <div className="card" style={{ '--c': '#ffc46b' }}>
-          <h4>Whole words only</h4>
+        <div className="card">
+          <h4>✕ Whole words only</h4>
           <p className="muted small">unbelievable</p>
           <div className="mini-tokens"><span className="bad">unknown!</span></div>
           <p>Needs a giant list, and any new word breaks it.</p>
         </div>
-        <div className="card" style={{ '--c': '#b6ff7a' }}>
-          <h4>Pieces ✓</h4>
+        <div className="card good">
+          <h4>✓ Pieces</h4>
           <p className="muted small">unbelievable</p>
           <div className="mini-tokens"><span>un</span><span>believ</span><span>able</span></div>
           <p>3 tokens. Small list, and any word can be built.</p>

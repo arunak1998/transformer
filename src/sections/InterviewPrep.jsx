@@ -13,7 +13,7 @@ function CheatSheet() {
       <div className="cheat">
         {CHEAT_SHEET.map((c) => (
           <div key={c.title} className="cheat-card">
-            <div className="cheat-title"><span>{c.icon}</span>{c.title}</div>
+            <div className="cheat-title"><span aria-hidden="true">{c.icon}</span>{c.title}</div>
             <p className="cheat-words">{c.words}</p>
             <div className="cheat-steps">
               {c.steps.map((step, i) => (
@@ -96,15 +96,15 @@ export default function InterviewPrep() {
         <div className="iq-toolbar">
           <div className="iq-filters">
             {[ALL, ...TOPICS].map((t) => (
-              <button key={t} className={`pill ${t === topic ? 'active' : ''}`} onClick={() => setTopic(t)}>
+              <button key={t} type="button" aria-pressed={t === topic} className={`pill ${t === topic ? 'active' : ''}`} onClick={() => setTopic(t)}>
                 {t} <span className="iq-count">{countFor(t)}</span>
               </button>
             ))}
           </div>
           <div className="iq-actions">
-            <button className="btn small-btn" onClick={practice}>🎲 Random question</button>
-            <button className="btn ghost small-btn" onClick={openAll}>Open all</button>
-            <button className="btn ghost small-btn" onClick={closeAll}>Close all</button>
+            <button type="button" className="btn small-btn" onClick={practice}>🎲 Random question</button>
+            <button type="button" className="btn ghost small-btn" onClick={openAll}>Open all</button>
+            <button type="button" className="btn ghost small-btn" onClick={closeAll}>Close all</button>
           </div>
         </div>
 

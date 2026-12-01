@@ -19,3 +19,7 @@ Thumbs.db
 .env
 .env.local
 .vercel
+
+# python (scripts/gpt2)
+.venv/
+__pycache__/

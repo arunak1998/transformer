@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react'
 import Section from '../components/Section'
 import Callout from '../components/Callout'
 import AttentionLines from '../components/AttentionLines'
-import Tex from '../components/Tex'
+import DataBadge from '../components/DataBadge'
+import GptWriter from '../components/GptWriter'
+import MathBlock from '../components/MathBlock'
+import WordChip from '../components/WordChip'
+import { useRunningExample } from '../state/RunningExample'
+import { tokenLabels } from '../lib/gpt2'
 
 const SOURCE = ['the', 'cat', 'sleeps']
-const TARGET = ['le', 'chat', 'dort', '<eos>']
 const DEC_WORDS = ['<bos>', 'le', 'chat', 'dort']
 
 // Illustrative numbers: how the newest written word looks back at the words so far.
@@ -21,10 +25,10 @@ const NEXT_WORD = [
 ]
 
 const STAGES = [
-  { title: 'Look back', color: '#ffc46b' },
-  { title: 'Look at the source', color: '#ff7ab8' },
-  { title: 'Think', color: '#b6ff7a' },
-  { title: 'Pick the word', color: '#5ee0ff' },
+  { title: 'Look back', color: 'var(--dec)' },
+  { title: 'Look at the source', color: 'var(--enc)' },
+  { title: 'Think', color: 'var(--v)' },
+  { title: 'Pick the word', color: 'var(--accent)' },
 ]
 
 const CAPTIONS = [
@@ -34,11 +38,11 @@ const CAPTIONS = [
   () => 'Linear + softmax: every word in the vocabulary gets a probability. The best one is written down, and the loop starts again.',
 ]
 
-function Chips({ words, color, ghost }) {
+function Chips({ words, ghost }) {
   return (
     <div className="dchips">
-      {words.map((w, i) => <span key={i} className="dchip" style={{ '--c': color }}>{w}</span>)}
-      {ghost && <span className="dchip ghost">?</span>}
+      {words.map((w, i) => <WordChip key={i} word={w} />)}
+      {ghost && <span className="wchip ghost" aria-label="next word, not written yet">?</span>}
     </div>
   )
 }
@@ -108,37 +112,37 @@ function WriteTheSentence() {
   const done = t === 3 && stage === 3
 
   return (
-    <div className="panel main-panel">
+    <div className="panel">
       <h4>Watch the decoder write: “the cat sleeps” → French</h4>
 
       <div className="dstate">
         <div>
           <div className="mini-title">Encoder’s notes on the input</div>
-          <Chips words={SOURCE} color="#5ee0ff" />
+          <Chips words={SOURCE} />
         </div>
         <div>
           <div className="mini-title">Written so far</div>
-          <Chips words={t === 0 ? ['<bos>'] : written} color="#ff7ab8" ghost={!done} />
+          <Chips words={t === 0 ? ['<bos>'] : written} ghost={!done} />
         </div>
       </div>
 
       <div className="xp-steps">
         {STAGES.map((s, i) => (
-          <button key={s.title} className={`xp-step ${i === stage ? 'on' : ''} ${i < stage ? 'done' : ''}`} style={{ '--c': s.color }} onClick={() => goStage(i)}>
-            <span>{i + 1}</span>{s.title}
+          <button key={s.title} type="button" aria-current={i === stage ? 'step' : undefined} className={`xp-step ${i === stage ? 'on' : ''} ${i < stage ? 'done' : ''}`} style={{ '--c': s.color }} onClick={() => goStage(i)}>
+            <span>{i < stage ? '✓' : i + 1}</span>{s.title}
           </button>
         ))}
-        <button className="btn small-btn" onClick={play}>▶ Play all</button>
-        <button className="btn ghost small-btn" onClick={restart} style={{ marginLeft: 0 }}>↺</button>
+        <button type="button" className="btn small-btn" onClick={play}>▶ Play all</button>
+        <button type="button" className="btn ghost small-btn" onClick={restart} style={{ marginLeft: 0 }} aria-label="Start again">↺</button>
       </div>
 
-      <div className="xp-caption" style={{ '--c': STAGES[stage].color }}>{CAPTIONS[stage](lastWord)}</div>
+      <div className="xp-caption" style={{ '--c': STAGES[stage].color }} aria-live="polite">{CAPTIONS[stage](lastWord)}</div>
 
       <div className="dstage">
         {stage === 0 && (
-          <AttentionLines tokens={DEC_WORDS} weights={[...LOOK_BACK[t], 0, 0, 0].slice(0, 4)} source={`“${lastWord}”`} lockedFrom={t + 1} color="#ffc46b" />
+          <AttentionLines tokens={DEC_WORDS} weights={[...LOOK_BACK[t], 0, 0, 0].slice(0, 4)} source={`“${lastWord}”`} lockedFrom={t + 1} color="var(--dec)" />
         )}
-        {stage === 1 && <AttentionLines tokens={SOURCE} weights={LOOK_SOURCE[t]} source={`“${lastWord}”`} color="#ff7ab8" />}
+        {stage === 1 && <AttentionLines tokens={SOURCE} weights={LOOK_SOURCE[t]} source={`“${lastWord}”`} color="var(--enc)" />}
         {stage === 2 && <ThinkingNet />}
         {stage === 3 && (
           <>
@@ -147,27 +151,28 @@ function WriteTheSentence() {
               {done ? (
                 <div className="verdict good">✓ <b>&lt;eos&gt;</b> means “stop”. The sentence is finished: <b>le chat dort</b></div>
               ) : (
-                <button className="btn" onClick={addWord}>Write “{NEXT_WORD[t][0][0]}” and continue →</button>
+                <button type="button" className="btn" onClick={addWord}>Write “{NEXT_WORD[t][0][0]}” and continue →</button>
               )}
             </div>
           </>
         )}
       </div>
+      <DataBadge>Hand-written attention shares and word probabilities, showing the typical pattern.</DataBadge>
     </div>
   )
 }
 
-function SeeGrid({ masked }) {
+function SeeGrid({ words, masked }) {
   return (
-    <div className="see-grid" style={{ gridTemplateColumns: `90px repeat(${DEC_WORDS.length}, 64px)` }}>
+    <div className="see-grid" style={{ gridTemplateColumns: `90px repeat(${words.length}, 56px)` }}>
       <div />
-      {DEC_WORDS.map((w) => <div key={w} className="see-head">{w}</div>)}
-      {DEC_WORDS.map((row, i) => (
-        <div key={row} className="see-row">
+      {words.map((w, j) => <div key={j} className="see-head">{w}</div>)}
+      {words.map((row, i) => (
+        <div key={i} className="see-row">
           <div className="see-head left">{row}</div>
-          {DEC_WORDS.map((col, j) => {
+          {words.map((col, j) => {
             const ok = !masked || j <= i
-            return <div key={col} className={`see-cell ${ok ? 'yes' : 'no'}`}>{ok ? '✓' : '✕'}</div>
+            return <div key={j} className={`see-cell ${ok ? 'yes' : 'no'}`} aria-label={`${row} ${ok ? 'can' : 'cannot'} see ${col}`}>{ok ? '✓' : '✕'}</div>
           })}
         </div>
       ))}
@@ -176,63 +181,67 @@ function SeeGrid({ masked }) {
 }
 
 function MaskTrick() {
+  const { data } = useRunningExample()
   const [masked, setMasked] = useState(true)
   return (
     <div className="panel">
       <h4>The mask, in one picture</h4>
       <p className="muted">
-        Each row is a word, and the ✓ marks the words it may look at. In the decoder every word may only look <b>left</b> (at earlier words).
+        Each row is a token, and ✓ marks the tokens it may look at. In a GPT-style model every token may only look <b>left</b>, at earlier tokens.
       </p>
       <div className="controls">
-        <button className={`pill ${masked ? 'active' : ''}`} onClick={() => setMasked(true)}>Decoder (masked)</button>
-        <button className={`pill ${!masked ? 'active' : ''}`} onClick={() => setMasked(false)}>Encoder (sees everything)</button>
+        <button type="button" aria-pressed={masked} className={`pill ${masked ? 'active' : ''}`} onClick={() => setMasked(true)}>GPT / decoder (masked)</button>
+        <button type="button" aria-pressed={!masked} className={`pill ${!masked ? 'active' : ''}`} onClick={() => setMasked(false)}>BERT / encoder (sees everything)</button>
       </div>
-      <div className="visual-scroll"><SeeGrid masked={masked} /></div>
+      <div className="visual-scroll"><SeeGrid words={tokenLabels(data)} masked={masked} /></div>
       <p className="muted small">
-        Why bother? While <i>training</i>, the model is shown the whole correct sentence at once. The mask hides the answer from each position,
-        so it still learns to predict the next word honestly — and all positions are practised in parallel.
+        Why bother? In training the model is shown the whole sentence at once. The mask hides the answer from each position, so every position
+        still has to predict its next token honestly, and all positions are practised in parallel.
       </p>
     </div>
   )
 }
 
 export default function Decoder() {
+  const { slug } = useRunningExample()
   return (
     <Section
       id="decoder"
       num="07"
       kicker="Step 7 · The Decoder"
-      title="The Decoder: the writer"
-      lead="The encoder has read the input and made notes. The decoder is the writer: it produces the answer one word at a time, and before every word it does the same four things."
+      title="The decoder: the writer"
+      lead="ChatGPT-style models are a stack of decoder blocks and nothing else. Each block lets every token look back at the tokens before it, then think. At the end, every position guesses the token that comes next."
     >
-      <div className="grid-3 four">
-        <div className="card" style={{ '--c': '#ffc46b' }}><h4>1 · Look back</h4><p>Reread the words I have already written.</p></div>
-        <div className="card" style={{ '--c': '#ff7ab8' }}><h4>2 · Look at the source</h4><p>Check the encoder’s notes on the input.</p></div>
-        <div className="card" style={{ '--c': '#b6ff7a' }}><h4>3 · Think</h4><p>Combine it all in a small neural network.</p></div>
-        <div className="card" style={{ '--c': '#5ee0ff' }}><h4>4 · Pick the word</h4><p>Choose the most likely next word. Repeat.</p></div>
+      <div className="grid-3">
+        <div className="card"><h4>1 · Look back</h4><p>Masked self-attention: read the tokens written so far, never the ones after.</p></div>
+        <div className="card"><h4>2 · Think</h4><p>A feed-forward network digests what was gathered, one token at a time.</p></div>
+        <div className="card"><h4>3 · Guess the next token</h4><p>After 12 blocks of 1 and 2, score every token in the vocabulary.</p></div>
       </div>
 
-      <WriteTheSentence />
+      <GptWriter key={slug} />
       <MaskTrick />
 
-      <Callout type="intuition" title="Query, Key, Value — same idea, two sources">
-        Both “look” steps use the Query / Key / Value attention you already know. In <b>look back</b>, Q, K and V all come from the decoder’s own words.
-        In <b>look at the source</b>, the Query comes from the decoder, but the Keys and Values come from the encoder’s notes.
-      </Callout>
+      <MathBlock
+        tex={'\\text{Attention}=\\text{softmax}\\!\\Big(\\frac{QK^{\\top}}{\\sqrt{d_k}}+M\\Big)V,\\qquad M_{ij}=\\begin{cases}0&j\\le i\\\\-\\infty&j>i\\end{cases}'}
+        symbols={[
+          ['M', 'the mask: 0 where looking is allowed, −∞ for later tokens'],
+          ['-\\infty', 'after softmax, e^{−∞} = 0, so later tokens get exactly 0% attention'],
+        ]}
+      />
 
-      <Callout type="warn" title="Honest note">
-        The percentages in this demo are hand-written to show the typical pattern. A trained model computes them itself.
-      </Callout>
-
-      <Callout type="note" title="Decoder-only models">
-        ChatGPT-style models keep only the decoder (look back → think → pick, with no source to look at). BERT keeps only the encoder. Translation
-        models like the original Transformer use both.
+      <Callout type="note" title="Where did the encoder go?">
+        The original Transformer was built for translation: an encoder read the English sentence, and the decoder also looked at the encoder’s
+        notes (cross-attention) while writing French. GPT drops the encoder and the cross-attention. BERT does the opposite and keeps only the
+        encoder. The translation version is below.
       </Callout>
 
       <details className="more">
-        <summary>For the curious: how the mask works in math</summary>
-        <Tex block>{'\\text{Attention}=\\text{softmax}\\!\\Big(\\frac{QK^{\\top}}{\\sqrt{d_k}}+M\\Big)V,\\qquad M_{ij}=\\begin{cases}0&j\\le i\\\\-\\infty&j>i\\end{cases}'}</Tex>
-        <p className="muted small">Adding −∞ to a score makes its softmax weight exactly 0, so the future is invisible.</p>
+        <summary>Explore more: the original encoder–decoder, translating to French (hand-made)</summary>
+        <WriteTheSentence />
+        <Callout type="intuition" title="Query, Key, Value: same idea, two sources">
+          Both “look” steps use the Query / Key / Value attention you already know. In <b>look back</b>, Q, K and V all come from the decoder’s own
+          words. In <b>look at the source</b>, the Query comes from the decoder, but the Keys and Values come from the encoder’s notes.
+        </Callout>
       </details>
     </Section>
   )

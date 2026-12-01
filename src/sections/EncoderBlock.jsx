@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react'
 import Section from '../components/Section'
 import Callout from '../components/Callout'
-import VectorBars from '../components/VectorBars'
+import DataBadge from '../components/DataBadge'
+import VectorStrip from '../components/VectorStrip'
+import WordChip, { SvgWordChip } from '../components/WordChip'
+import MathBlock from '../components/MathBlock'
 import EncoderMath from './EncoderMath'
 import { layerNormRow } from '../lib/linalg'
 
 const WORDS = ['The', 'cat', 'licked', 'its', 'paw']
-const WORD_COLORS = ['#ffc46b', '#ff7ab8', '#5ee0ff', '#b6ff7a', '#a78bfa']
 
 /* ================= 1. The big picture: one encoder block as a tower ================= */
 
 const STAGES = [
-  { name: 'Input', color: '#a78bfa', text: 'Each word enters as its numbers (meaning + position). Right now every word only knows about itself.' },
-  { name: 'Self-attention', color: '#ff7ab8', text: 'Words talk to each other. Each word collects information from the words that matter to it (thicker line = more attention). This is the Query / Key / Value step.' },
-  { name: 'Add & Norm', color: '#5ee0ff', text: 'Add: the “skip” arrow on the left keeps a copy of the original and adds the new information on top, so nothing is lost. Norm: tidy the numbers so none get too big.' },
-  { name: 'Feed-forward', color: '#b6ff7a', text: 'Now each word thinks on its own. The same small neural network runs on every word separately and turns the collected clues into conclusions.' },
-  { name: 'Add & Norm', color: '#5ee0ff', text: 'Same trick again: keep the original, add the new conclusions, tidy up.' },
-  { name: 'Output', color: '#ffc46b', text: 'Same 5 words, same shape — but every word now understands its role in the sentence. This goes into the next block (×N), and finally to the decoder.' },
+  { name: 'Input', color: 'var(--x)', text: 'Each word enters as its numbers (meaning + position). Right now every word only knows about itself.' },
+  { name: 'Self-attention', color: 'var(--accent)', text: 'Words talk to each other. Each word collects information from the words that matter to it (thicker line = more attention). This is the Query / Key / Value step.' },
+  { name: 'Add & Norm', color: 'var(--k)', text: 'Add: the “skip” arrow on the left keeps a copy of the original and adds the new information on top, so nothing is lost. Norm: tidy the numbers so none get too big.' },
+  { name: 'Feed-forward', color: 'var(--v)', text: 'Now each word thinks on its own. The same small neural network runs on every word separately and turns the collected clues into conclusions.' },
+  { name: 'Add & Norm', color: 'var(--k)', text: 'Same trick again: keep the original, add the new conclusions, tidy up.' },
+  { name: 'Output', color: 'var(--out)', text: 'Same 5 words, same shape — but every word now understands its role in the sentence. This goes into the next block (×N), and finally to the decoder.' },
 ]
 
 // What each word "knows" — added at the stage given by `at`.
@@ -60,7 +62,7 @@ function MiniNet({ x }) {
 function Tower({ stage, setStage }) {
   const zone = (i) => `zone ${stage === i ? 'active' : i < stage ? 'past' : 'dim'}`
   const label = (i, y, text) => (
-    <text x="690" y={y} className={`zone-label ${stage === i ? 'on' : ''}`} onClick={() => setStage(i)} fill={STAGES[i].color}>{text}</text>
+    <text x="690" y={y} className={`zone-label ${stage === i ? 'on' : ''}`} onClick={() => setStage(i)}>{stage === i ? `▸ ${text}` : text}</text>
   )
   const bar = (i, y) => (
     <g className={zone(i)} onClick={() => setStage(i)}>
@@ -70,7 +72,7 @@ function Tower({ stage, setStage }) {
   )
 
   return (
-    <svg viewBox="0 0 860 500" className="tower">
+    <svg viewBox="0 0 860 500" className="tower" role="img" aria-label={`Encoder block, bottom to top: input, self-attention, add and norm, feed-forward, add and norm, output. Showing: ${STAGES[stage].name}.`}>
       {/* skip arrows (residual connections) */}
       <g className={zone(2)} onClick={() => setStage(2)}>
         <path d={`M ${X[0] - CARD_W / 2} ${Y.inp + 20} H 32 V ${Y.an1 + 9} H 58`} className="skip flowline" markerEnd="url(#arr)" />
@@ -81,7 +83,7 @@ function Tower({ stage, setStage }) {
         <text x="22" y={(Y.an1 + Y.an2) / 2} className="skip-text" transform={`rotate(-90 22 ${(Y.an1 + Y.an2) / 2})`}>skip</text>
       </g>
       <defs>
-        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5ee0ff" /></marker>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="skip-head" /></marker>
       </defs>
 
       {/* vertical connectors in each column */}
@@ -99,10 +101,10 @@ function Tower({ stage, setStage }) {
         <rect x="60" y={Y.attn - 14} width="600" height={Y.inp - Y.attn + 10} rx="14" className="zone-bg" />
         {ATT.flatMap((row, j) =>
           row.map((w, i) => (
-            <line key={`${j}-${i}`} x1={X[j]} y1={Y.attn} x2={X[i]} y2={Y.inp} stroke="#ff7ab8" strokeWidth={0.6 + w * 7} opacity={0.12 + w * 0.88} strokeLinecap="round" className="flowline" />
+            <line key={`${j}-${i}`} x1={X[j]} y1={Y.attn} x2={X[i]} y2={Y.inp} strokeWidth={0.6 + w * 7} opacity={0.12 + w * 0.88} strokeLinecap="round" className="flowline attn-line" />
           )),
         )}
-        {X.map((x, j) => <circle key={j} cx={x} cy={Y.attn} r="7" fill="#ff7ab8" />)}
+        {X.map((x, j) => <circle key={j} cx={x} cy={Y.attn} r="7" className="attn-dot" />)}
       </g>
 
       {bar(2, Y.an1)}
@@ -119,10 +121,7 @@ function Tower({ stage, setStage }) {
       {[{ y: Y.inp, i: 0 }, { y: Y.out, i: 5 }].map(({ y, i }) => (
         <g key={i} className={zone(i)} onClick={() => setStage(i)}>
           {WORDS.map((w, j) => (
-            <g key={w}>
-              <rect x={X[j] - CARD_W / 2} y={y} width={CARD_W} height={CARD_H} rx="10" className={`wcard ${i === 5 ? 'out' : ''}`} style={{ '--c': WORD_COLORS[j] }} />
-              <text x={X[j]} y={y + 26} textAnchor="middle" className="wcard-text" fill={WORD_COLORS[j]}>{w}{i === 5 ? ' ✦' : ''}</text>
-            </g>
+            <SvgWordChip key={w} word={w} label={i === 5 ? `${w} ✦` : w} x={X[j]} y={y} width={CARD_W} height={CARD_H} active={i === 5} />
           ))}
         </g>
       ))}
@@ -164,35 +163,40 @@ function EncoderPicture() {
 
       <div className="xp-steps">
         {STAGES.map((s, i) => (
-          <button key={i} className={`xp-step ${i === stage ? 'on' : ''} ${i < stage ? 'done' : ''}`} style={{ '--c': s.color }} onClick={() => pick(i)}>
-            <span>{i + 1}</span>{s.name}
+          <button key={i} type="button" aria-current={i === stage ? 'step' : undefined} className={`xp-step ${i === stage ? 'on' : ''} ${i < stage ? 'done' : ''}`} style={{ '--c': s.color }} onClick={() => pick(i)}>
+            <span>{i < stage ? '✓' : i + 1}</span>{s.name}
           </button>
         ))}
-        <button className="btn small-btn" onClick={() => { setStage(0); setPlaying(true) }}>▶ Play</button>
+        <button type="button" className="btn small-btn" onClick={() => { setStage(0); setPlaying(true) }}>▶ Play</button>
       </div>
 
       <div className="tower-layout">
         <div className="visual-scroll tower-wrap"><Tower stage={stage} setStage={pick} /></div>
         <div className="tower-side">
-          <div className="xp-caption" style={{ '--c': STAGES[stage].color }}>
+          <div className="xp-caption" style={{ '--c': STAGES[stage].color }} aria-live="polite">
             <b>{STAGES[stage].name}.</b> {STAGES[stage].text}
           </div>
           <div className="mini-title">What each word knows now</div>
           <div className="know">
             {WORDS.map((w, j) => (
               <div key={w} className="know-row">
-                <span className="know-word" style={{ color: WORD_COLORS[j] }}>{w}</span>
+                <WordChip word={w} className="know-word" />
                 <div className="know-chips">
                   {KNOWLEDGE[j].filter((k) => k.at <= stage).map((k) => (
-                    <span key={k.t} className={`kchip ${k.at === 3 ? 'concl' : k.at === 1 ? 'ctx' : ''} ${k.at === stage ? 'new' : ''}`}>{k.t}</span>
+                    <span key={k.t} className={`kchip ${k.at === 3 ? 'concl' : k.at === 1 ? 'ctx' : ''} ${k.at === stage ? 'new' : ''}`}>
+                      {k.at === 1 && <span aria-label="learned from other words">↔ </span>}
+                      {k.at === 3 && <span aria-label="conclusion">✓ </span>}
+                      {k.t}
+                    </span>
                   ))}
                 </div>
               </div>
             ))}
           </div>
-          <p className="muted small">Gray = what the word is · pink = learned from other words · green = conclusions from thinking</p>
+          <p className="muted small">Plain = what the word is · ↔ = learned from other words · ✓ = a conclusion from thinking</p>
         </div>
       </div>
+      <DataBadge>Hand-written attention lines and “knowledge” labels. A real model only has numbers here.</DataBadge>
     </div>
   )
 }
@@ -230,14 +234,14 @@ function FeedForward() {
       </p>
       <div className="focus-row">
         {WORDS.map((w, i) => (
-          <button key={w} className={`pill ${i === wi ? 'active' : ''}`} onClick={() => setWi(i)}>{w}</button>
+          <WordChip key={w} as="button" type="button" word={w} active={i === wi} aria-pressed={i === wi} onClick={() => setWi(i)} />
         ))}
       </div>
 
       <div className="ffn">
         <div className="ffn-col">
           <div className="ffn-step"><span>1</span> Expand</div>
-          <div className="ffn-word" style={{ '--c': WORD_COLORS[wi] }}>{WORDS[wi]}</div>
+          <WordChip word={WORDS[wi]} className="ffn-word" />
           <p className="muted small">The word’s numbers are sent to many detectors at once (real models: about 4× more detectors than numbers).</p>
         </div>
         <div className="ffn-arrow">→</div>
@@ -247,7 +251,7 @@ function FeedForward() {
             const on = scores[i] > 0
             return (
               <div key={d} className={`det ${on ? 'on' : ''}`}>
-                <span className="det-lamp" />
+                <span className="det-lamp" aria-hidden="true">{on ? '●' : '○'}</span>
                 <span className="det-name">{d}</span>
                 <span className="det-score mono">{scores[i].toFixed(1)}</span>
                 <span className="det-out mono">{on ? `→ ${scores[i].toFixed(1)}` : '→ 0'}</span>
@@ -266,6 +270,7 @@ function FeedForward() {
           <p className="muted small">The lit detectors are squeezed back to the original size and added to the word.</p>
         </div>
       </div>
+      <DataBadge>Hand-made detector scores with invented names. Real feed-forward units are unnamed, and most respond to a mix of patterns.</DataBadge>
       <Callout type="intuition" title="Attention vs. feed-forward">
         <b>Attention</b> = words share information with each other. <b>Feed-forward</b> = each word, alone, thinks about what it has collected.
         Every block does both, in that order.
@@ -298,16 +303,17 @@ function AddAndNorm() {
         <p className="muted">Like a volume knob: numbers that got too loud are brought back to a calm, even level.</p>
         <div className="addviz">
           <div>
-            <div className="mini-title">before</div>
-            <VectorBars values={BEFORE_NORM} limit={6} />
+            <VectorStrip values={BEFORE_NORM} limit={6} caption="Before" />
           </div>
           <span className="op">→</span>
           <div>
-            <div className="mini-title">after</div>
-            <VectorBars values={layerNormRow(BEFORE_NORM)} limit={2} />
+            <VectorStrip values={layerNormRow(BEFORE_NORM)} limit={2} caption="After" />
           </div>
         </div>
-        <p className="muted small">The pattern stays the same, only the size changes. This is called LayerNorm.</p>
+        <p className="muted small">
+          The numbers are shifted so they average 0 and scaled to a standard size. Which numbers are bigger or smaller stays the same. This is
+          called LayerNorm.
+        </p>
       </div>
     </div>
   )
@@ -327,12 +333,25 @@ export default function EncoderBlock() {
       <AddAndNorm />
 
       <Callout type="note" title="Stack it N times">
-        One block gives each word a bit more understanding. The original Transformer stacks 6 blocks; GPT-3 stacks 96. Early blocks tend to learn
-        grammar, later blocks learn meaning. The final output goes to the decoder.
+        One block gives each word a bit more understanding. The original Transformer stacks 6 blocks; GPT-3 stacks 96. Studies find earlier
+        blocks lean towards local, grammar-like patterns and later ones towards meaning, but it is not a clean split. The final output goes to
+        the decoder.
       </Callout>
 
+      <MathBlock
+        tex={'\\mathbf h=\\text{LayerNorm}\\big(X+\\text{MultiHead}(X)\\big),\\qquad \\text{out}=\\text{LayerNorm}\\big(\\mathbf h+\\text{FFN}(\\mathbf h)\\big),\\qquad \\text{FFN}(\\mathbf x)=\\max(0,\\mathbf xW_1+b_1)\\,W_2+b_2'}
+        symbols={[
+          ['X+\\ldots', 'the residual “add”: keep the input, add what the layer found'],
+          ['\\text{LayerNorm}', 'rescale each token’s numbers to average 0 and a standard spread'],
+          ['W_1,\\,W_2', 'the feed-forward weights: 768 → 3,072 → 768 in GPT-2 small'],
+          ['\\max(0,\\cdot)', 'ReLU, the on/off rule (GPT-2 uses a smooth cousin called GELU)'],
+        ]}
+      >
+        <p className="muted small">This is the original Transformer’s order. GPT-2 applies LayerNorm before each step instead of after; the idea is the same.</p>
+      </MathBlock>
+
       <details className="more">
-        <summary>For the curious: every step as matrices</summary>
+        <summary>Explore more: every step as matrices</summary>
         <EncoderMath />
       </details>
     </Section>

@@ -15,14 +15,20 @@ Follow one sentence, **"The cat licked its paw"**, from raw text to the next pre
 | 04 | **Self-attention (Q · K · V)** | Query = search, Key = tags, Value = content. Match the tags, apply softmax, and pour the Values into a glass |
 | 05 | **Multi-head attention** | A team of "detective" heads you can switch on and off |
 | 06 | **Encoder** | The whole block as one animated tower, plus how feed-forward and Add & Norm work |
-| 07 | **Decoder** | Watch it translate "the cat sleeps" into French one word at a time, with masking and cross-attention |
-| 08 | **Generation** | Softmax with a temperature slider, greedy picking vs sampling, and the generation loop |
+| 07 | **Decoder** | Step through the sentence the way GPT-2 reads it: masked attention and its real next-token guesses. The original encoder–decoder translation demo is under "Explore more" |
+| 08 | **Generation** | Keep writing with GPT-2's real scores: temperature, top-k and top-p sliders, greedy picking vs sampling |
 | 09 | **Recap** | The whole journey on one page |
 | 10 | **Interview prep** | 22 common interview questions with one-line answers, a formula cheat sheet, topic filters and a random-question practice mode |
 
 Each chapter also has a collapsed **"For the curious"** box with the real formulas and editable matrices.
 
 > **Note:** some demos use hand-made, readable numbers (such as tags like `#animal`) so the idea is easy to see. Real models learn these values as unnamed numbers, but the steps are the same.
+
+Every chapter follows the same frame: the question it answers, the intuition (with any analogy marked as one), the demo, the real math, a shape tracker, two check-yourself questions and a one-line takeaway. Every demo says whether its numbers are **Illustrative** (made by hand) or **Computed**.
+
+## Real GPT-2 numbers
+
+The site doesn't run a model in the browser. [scripts/gpt2/extract_gpt2.py](scripts/gpt2/extract_gpt2.py) ran GPT-2 small once on four example sentences and saved its tokens, attention (all 12 layers × 12 heads), next-token probabilities, a small tree of continuations and embedding similarities into [src/data/gpt2/](src/data/gpt2/). Run it again only if you change the example sentences; the instructions are at the top of the script.
 
 ## Tech stack
 
@@ -31,6 +37,8 @@ Each chapter also has a collapsed **"For the curious"** box with the real formul
 - Plain CSS and SVG for every visual, with no chart or animation libraries
 
 ## Run locally
+
+Needs Node.js 20.19 or newer (Vite 8 does not run on older versions).
 
 ```bash
 npm install

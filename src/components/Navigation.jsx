@@ -35,11 +35,13 @@ function ChapterList({ route, completed, onPick }) {
 
 // Both labels are always there and CSS shows the one for the current theme, so the
 // ready-made HTML matches every reader's first draw, whatever theme they saved.
-export function ThemeToggle({ onToggle }) {
+// `compact`: just the sun or moon icon (the words stay readable to screen readers).
+export function ThemeToggle({ onToggle, compact = false }) {
+  const label = (text) => <span className={compact ? 'sr-only' : undefined}>{text}</span>
   return (
-    <button type="button" className="theme-toggle" onClick={onToggle}>
-      <span className="when-dark"><span aria-hidden="true">☀</span> Switch to light mode</span>
-      <span className="when-light"><span aria-hidden="true">☾</span> Switch to dark mode</span>
+    <button type="button" className={`theme-toggle ${compact ? 'compact' : ''}`} onClick={onToggle} title="Switch between dark and light mode">
+      <span className="when-dark"><span aria-hidden="true">☀</span>{label('Switch to light mode')}</span>
+      <span className="when-light"><span aria-hidden="true">☾</span>{label('Switch to dark mode')}</span>
     </button>
   )
 }
@@ -63,7 +65,7 @@ export function Sidebar({ route, completed, onToggleTheme }) {
       </nav>
       <div className="sidebar-foot">
         <span className="muted small">{finished} of {NUMBERED.length} chapters finished</span>
-        <ThemeToggle onToggle={onToggleTheme} />
+        <ThemeToggle onToggle={onToggleTheme} compact />
       </div>
     </aside>
   )

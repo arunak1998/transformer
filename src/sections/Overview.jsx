@@ -24,7 +24,7 @@ function Box({ box }) {
   const cls = `dbox ${box.io ? 'io' : ''} ${box.out ? 'out' : ''} ${box.hot ? 'hot' : ''}`
   return (
     <Tag className={cls} href={box.to ? `#${box.to}` : undefined}>
-      <b>{box.title}</b>
+      <b>{box.hot && <span className="dbox-mark" aria-hidden="true">⟷ </span>}{box.title}</b>
       <span>{box.sub}</span>
     </Tag>
   )
@@ -44,12 +44,12 @@ function Panel({ title, items, accent }) {
 function Architecture() {
   return (
     <div className="darch">
-      <Panel title="ENCODER  ×N  — understands" items={ENCODER} accent="#5ee0ff" />
+      <Panel title="Encoder ×N: understands" items={ENCODER} accent="var(--enc)" />
       <div className="dconn">
         <div className="dspacer" /><div className="dspacer" /><div className="dspacer" />
         <div className="dconn-arrow"><span>encoder’s notes<br />(Keys &amp; Values)</span></div>
       </div>
-      <Panel title="DECODER  ×N  — writes" items={DECODER} accent="#ff7ab8" />
+      <Panel title="Decoder ×N: writes" items={DECODER} accent="var(--dec)" />
     </div>
   )
 }
@@ -64,7 +64,7 @@ export default function Overview() {
       lead="A Transformer is a stack of simple blocks. Its secret is one idea: let every token look at every other token and decide what matters."
     >
       <Architecture />
-      <p className="hint">Data flows upward. Click any box to jump to its explanation. Pink-edged boxes are attention.</p>
+      <p className="hint">Data flows upward. Click a box to open its chapter. Boxes marked ⟷ are attention: words looking at each other.</p>
 
       <div className="grid-3">
         <div className="card">

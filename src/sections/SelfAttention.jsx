@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import Section from '../components/Section'
+import AttentionDebugger from '../components/AttentionDebugger'
 import Callout from '../components/Callout'
+import DataBadge from '../components/DataBadge'
+import MathBlock from '../components/MathBlock'
 import Matrix from '../components/Matrix'
 import Steps from '../components/Steps'
 import Tex from '../components/Tex'
@@ -8,6 +11,7 @@ import QkvStory from '../components/QkvStory'
 import SoftmaxPlayground from '../components/SoftmaxPlayground'
 import { attention, transpose } from '../lib/linalg'
 import { TOKENS, X0, WQ0, WK0, WV0, ROLE_COLOR } from '../lib/demo'
+import { useRunningExample } from '../state/RunningExample'
 
 const STEP_LABELS = ['Input X', 'Make Q, K, V', 'Scores QKᵀ', 'Scale', 'Softmax', 'Mix the Values']
 const D_LABELS = ['d₁', 'd₂', 'd₃', 'd₄']
@@ -92,26 +96,26 @@ function StepVisual({ step, st, setters, qi }) {
         <div className="op">×</div>
         <Matrix name="Kᵀ" data={transpose(r.K)} color={ROLE_COLOR.k} colLabels={rows} />
         <div className="op">=</div>
-        <Matrix name="scores" data={r.raw} color="#ffc46b" colLabels={rows} {...common} />
+        <Matrix name="scores" data={r.raw} color={ROLE_COLOR.score} colLabels={rows} {...common} />
       </Equation>
     )
   }
   if (step === 3) {
     return (
       <Equation>
-        <Matrix name="scores" data={r.raw} color="#ffc46b" colLabels={rows} {...common} />
+        <Matrix name="scores" data={r.raw} color={ROLE_COLOR.score} colLabels={rows} {...common} />
         <div className="op">÷ √{Wq[0].length}</div>
         <div className="op">=</div>
-        <Matrix name="scaled" data={r.scaled} digits={2} color="#ffc46b" colLabels={rows} {...common} />
+        <Matrix name="scaled" data={r.scaled} digits={2} color={ROLE_COLOR.score} colLabels={rows} {...common} />
       </Equation>
     )
   }
   if (step === 4) {
     return (
       <Equation>
-        <Matrix name="scaled" data={r.scaled} digits={2} color="#ffc46b" colLabels={rows} {...common} />
+        <Matrix name="scaled" data={r.scaled} digits={2} color={ROLE_COLOR.score} colLabels={rows} {...common} />
         <div className="op">softmax<br />per row</div>
-        <Matrix name="attention weights A" data={r.weights} digits={2} color="#ff7ab8" colLabels={rows} maxValue={1} {...common} />
+        <Matrix name="attention weights A" data={r.weights} digits={2} color={ROLE_COLOR.q} colLabels={rows} maxValue={1} {...common} />
         <div className="rowsums">
           <div className="mini-title">Σ row</div>
           {r.weights.map((row, i) => (
@@ -123,11 +127,11 @@ function StepVisual({ step, st, setters, qi }) {
   }
   return (
     <Equation>
-      <Matrix name="A" data={r.weights} digits={2} color="#ff7ab8" colLabels={rows} maxValue={1} {...common} />
+      <Matrix name="A" data={r.weights} digits={2} color={ROLE_COLOR.q} colLabels={rows} maxValue={1} {...common} />
       <div className="op">×</div>
       <Matrix name="V" data={r.V} color={ROLE_COLOR.v} {...common} />
       <div className="op">=</div>
-      <Matrix name="output Z" data={r.out} digits={2} color="#a78bfa" colLabels={K_LABELS} {...common} />
+      <Matrix name="output Z" data={r.out} digits={2} color={ROLE_COLOR.out} colLabels={K_LABELS} {...common} />
     </Equation>
   )
 }
@@ -140,6 +144,7 @@ export default function SelfAttention() {
   const [Wv, setWv] = useState(WV0)
   const [step, setStep] = useState(0)
   const [qi, setQi] = useState(1)
+  const { slug } = useRunningExample()
 
   const r = attention(X, Wq, Wk, Wv)
   const st = { X, Wq, Wk, Wv, r }
@@ -158,18 +163,18 @@ export default function SelfAttention() {
     >
       <div className="grid-3">
         <div className="card role-card" style={{ '--c': ROLE_COLOR.q }}>
-          <div className="role-icon">🔎</div>
-          <h4 style={{ color: ROLE_COLOR.q }}>Query</h4>
+          <div className="role-icon" aria-hidden="true">🔎</div>
+          <h4>Query</h4>
           <p>What I am <b>searching for</b>. Like the words you type into a search box.</p>
         </div>
         <div className="card role-card" style={{ '--c': ROLE_COLOR.k }}>
-          <div className="role-icon">🏷️</div>
-          <h4 style={{ color: ROLE_COLOR.k }}>Key</h4>
+          <div className="role-icon" aria-hidden="true">🏷️</div>
+          <h4>Key</h4>
           <p>The <b>tags</b> I wear. Like the title and tags of a video.</p>
         </div>
         <div className="card role-card" style={{ '--c': ROLE_COLOR.v }}>
-          <div className="role-icon">📦</div>
-          <h4 style={{ color: ROLE_COLOR.v }}>Value</h4>
+          <div className="role-icon" aria-hidden="true">📦</div>
+          <h4>Value</h4>
           <p>The <b>information</b> I give. Like the video itself, which you watch if it matches.</p>
         </div>
       </div>
@@ -180,18 +185,40 @@ export default function SelfAttention() {
       <Callout type="intuition" title="From tags to numbers">
         In a real model there are no readable tags. Each Query and Key is a list of learned numbers, and “counting matching tags” becomes
         <b> multiplying the numbers pair by pair and adding them up</b> (called the dot product). It is exactly the same idea: things that fit get a high score.
+        Here is the real thing.
       </Callout>
 
-      <SoftmaxPlayground />
+      <AttentionDebugger key={slug} />
+
+      <MathBlock
+        tex={'\\text{Attention}(Q,K,V)=\\text{softmax}\\!\\Big(\\frac{QK^{\\top}}{\\sqrt{d_k}}\\Big)V,\\qquad Q=XW^Q,\\;K=XW^K,\\;V=XW^V'}
+        symbols={[
+          ['X', 'one row per token: its embedding plus position', ROLE_COLOR.x],
+          ['Q', 'Queries: what each token is looking for', ROLE_COLOR.q],
+          ['K', 'Keys: what each token offers to be found by', ROLE_COLOR.k],
+          ['V', 'Values: the information each token hands over', ROLE_COLOR.v],
+          ['QK^{\\top}', 'every Query compared with every Key: one score per pair', ROLE_COLOR.score],
+          ['\\sqrt{d_k}', 'keeps scores from growing with vector length (d_k = 64 in GPT-2)'],
+        ]}
+      />
 
       <details className="more">
-        <summary>For the curious: the same thing as matrix math (editable, 4 words)</summary>
-        <Tex block>{'\\text{Attention}(Q,K,V)=\\text{softmax}\\!\\Big(\\frac{QK^{\\top}}{\\sqrt{d_k}}\\Big)V'}</Tex>
-        <p className="muted small">The whole sentence is processed at once with matrices. Change any number and the page above updates.</p>
+        <summary>Explore more: play with softmax</summary>
+        <SoftmaxPlayground />
+      </details>
+
+      <details className="more">
+        <summary>Explore more: the same math with small numbers you can edit (4 words)</summary>
+        <p className="muted small">The whole sentence is processed at once with matrices. Change any number and every step updates.</p>
+        <DataBadge kind="computed">Real attention math, run on small hand-picked numbers so you can check it with a pencil.</DataBadge>
         <Steps labels={STEP_LABELS} value={step} onChange={setStep} />
         <StepInfo step={step} />
         <div className="focus-row">
-          <button className="btn ghost small-btn" onClick={reset}>↺ reset numbers</button>
+          <span className="muted small">Highlight token:</span>
+          {TOKENS.map((t, i) => (
+            <button key={t} type="button" aria-pressed={i === qi} className={`pill ${i === qi ? 'active' : ''}`} onClick={() => setQi(i)}>{t}</button>
+          ))}
+          <button type="button" className="btn ghost small-btn" onClick={reset}>↺ Reset numbers</button>
         </div>
         <div className="visual-scroll">
           <StepVisual step={step} st={st} setters={setters} qi={qi} />

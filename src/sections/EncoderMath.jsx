@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
+import DataBadge from '../components/DataBadge'
 import Matrix from '../components/Matrix'
 import Steps from '../components/Steps'
 import Tex from '../components/Tex'
-import { TOKENS, X0, D_MODEL } from '../lib/demo'
+import { TOKENS, X0, D_MODEL, ROLE_COLOR } from '../lib/demo'
 import { multiHeadAttention } from '../lib/multihead'
 import { add, matmul, randomMatrix, relu, layerNormRow } from '../lib/linalg'
 
@@ -58,35 +59,35 @@ export default function EncoderMath() {
 
   const visuals = [
     <div className="flow-row" key={0}>
-      <Matrix name="X" data={X0} color="#a78bfa" {...common} digits={0} />
+      <Matrix name="X" data={X0} color={ROLE_COLOR.x} {...common} digits={0} />
       <div className="op">→ multi-head<br />attention →</div>
-      <Matrix name="Attention(X)" data={run.attn} color="#7affd0" {...common} />
+      <Matrix name="Attention(X)" data={run.attn} color={ROLE_COLOR.out} {...common} />
     </div>,
     <div className="flow-row" key={1}>
-      <Matrix name="X" data={X0} color="#a78bfa" {...common} digits={0} />
+      <Matrix name="X" data={X0} color={ROLE_COLOR.x} {...common} digits={0} />
       <div className="op">+</div>
-      <Matrix name="Attention(X)" data={run.attn} color="#7affd0" {...common} />
+      <Matrix name="Attention(X)" data={run.attn} color={ROLE_COLOR.out} {...common} />
       <div className="op">=</div>
-      <Matrix name="X + Attention(X)" data={run.summed1} color="#ffc46b" {...common} />
+      <Matrix name="X + Attention(X)" data={run.summed1} color={ROLE_COLOR.score} {...common} />
     </div>,
     <div className="flow-row" key={2}>
-      <Matrix name="before" data={run.summed1} color="#ffc46b" {...common} />
+      <Matrix name="before" data={run.summed1} color={ROLE_COLOR.score} {...common} />
       <div className="op">LayerNorm<br />each row →</div>
-      <Matrix name="after" data={run.normed1} color="#5ee0ff" {...common} />
+      <Matrix name="after" data={run.normed1} color={ROLE_COLOR.k} {...common} />
     </div>,
     <div className="flow-row" key={3}>
-      <Matrix name="x" data={run.normed1} color="#5ee0ff" {...common} />
+      <Matrix name="x" data={run.normed1} color={ROLE_COLOR.k} {...common} />
       <div className="op">W₁, ReLU →</div>
-      <Matrix name={`hidden (n × ${FFN_HIDDEN})`} data={run.hidden} color="#ff7ab8" {...common} cellWidth={42} />
+      <Matrix name={`hidden (n × ${FFN_HIDDEN})`} data={run.hidden} color={ROLE_COLOR.q} {...common} cellWidth={42} />
       <div className="op">W₂ →</div>
-      <Matrix name="FFN(x)" data={run.ffn} color="#b6ff7a" {...common} />
+      <Matrix name="FFN(x)" data={run.ffn} color={ROLE_COLOR.v} {...common} />
     </div>,
     <div className="flow-row" key={4}>
-      <Matrix name="x" data={run.normed1} color="#5ee0ff" {...common} />
+      <Matrix name="x" data={run.normed1} color={ROLE_COLOR.k} {...common} />
       <div className="op">+</div>
-      <Matrix name="FFN(x)" data={run.ffn} color="#b6ff7a" {...common} />
+      <Matrix name="FFN(x)" data={run.ffn} color={ROLE_COLOR.v} {...common} />
       <div className="op">→ LayerNorm →</div>
-      <Matrix name="encoder block output" data={run.out} color="#a78bfa" {...common} />
+      <Matrix name="encoder block output" data={run.out} color={ROLE_COLOR.x} {...common} />
     </div>,
   ]
 
@@ -100,11 +101,12 @@ export default function EncoderMath() {
 
   return (
     <>
+      <DataBadge kind="computed">Real encoder math, with random weights instead of trained ones.</DataBadge>
       <Tex block>{'\\mathbf h=\\text{LayerNorm}\\big(X+\\text{MultiHead}(X)\\big),\\qquad \\text{out}=\\text{LayerNorm}\\big(\\mathbf h+\\text{FFN}(\\mathbf h)\\big)'}</Tex>
       <div className="focus-row">
         <span className="muted small">Highlight token:</span>
         {TOKENS.map((t, i) => (
-          <button key={t} className={`pill small ${i === ti ? 'active' : ''}`} onClick={() => setTi(i)}>{t}</button>
+          <button key={t} type="button" aria-pressed={i === ti} className={`pill ${i === ti ? 'active' : ''}`} onClick={() => setTi(i)}>{t}</button>
         ))}
       </div>
       <Steps labels={STEP_LABELS} value={step} onChange={setStep} />

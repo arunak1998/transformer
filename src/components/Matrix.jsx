@@ -1,16 +1,30 @@
 import { fmt } from '../lib/linalg'
+import { heatColor } from '../lib/heat'
 
-const hexToRgb = (hex) => {
-  const n = parseInt(hex.slice(1), 16)
-  return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`
+function HeatLegend({ max, signed, digits }) {
+  return (
+    <div className="heat-legend" aria-hidden="true">
+      {signed && (
+        <>
+          <span>{fmt(-max, digits)}</span>
+          <i className="neg" />
+        </>
+      )}
+      <span>0</span>
+      <i className="pos" />
+      <span>{fmt(max, digits)}</span>
+    </div>
+  )
 }
 
-// A matrix drawn with brackets. Cells are shaded by size ("heat").
-// Pass `onChange(row, col, value)` to make the cells editable.
+// A matrix as a heatmap with brackets and a colour legend.
+// `color` marks the matrix's role (Q, K, V…) next to its name.
+// Pass `onChange(row, col, value)` to make the cells editable, and `changed`
+// (a grid of true/false) to outline the cells that changed in the last step.
 export default function Matrix({
   data,
   name,
-  color = '#a78bfa',
+  color = 'var(--x)',
   rowLabels,
   colLabels,
   digits = 0,
@@ -18,22 +32,20 @@ export default function Matrix({
   maxValue,
   onChange,
   highlightRow = -1,
-  onRowHover,
-  cellWidth = 46,
+  cellWidth = 48,
+  changed,
 }) {
   const finite = data.flat().filter(Number.isFinite)
   const max = maxValue ?? (Math.max(...finite.map(Math.abs)) || 1)
-  const rgb = hexToRgb(color)
-
-  const shade = (v) => {
-    if (!heat || !Number.isFinite(v)) return 'transparent'
-    return `rgba(${rgb}, ${0.08 + 0.55 * Math.min(1, Math.abs(v) / max)})`
-  }
+  const signed = finite.some((v) => v < 0)
+  const columns = { gridTemplateColumns: `repeat(${data[0].length}, ${cellWidth}px)` }
+  const cellName = (i, j) => `${name ?? 'matrix'}, row ${rowLabels?.[i] ?? i + 1}, column ${colLabels?.[j] ?? j + 1}`
 
   return (
-    <div className="matrix-wrap">
+    <div className={`matrix-wrap ${onChange ? 'editable' : ''}`}>
       {name && (
-        <div className="matrix-name" style={{ color }}>
+        <div className="matrix-name">
+          <span className="swatch" style={{ background: color }} aria-hidden="true" />
           {name}
         </div>
       )}
@@ -42,41 +54,31 @@ export default function Matrix({
           <div className="matrix-rowlabels">
             {colLabels && <div className="matrix-collabel">&nbsp;</div>}
             {rowLabels.map((l, i) => (
-              <div key={i} className={`matrix-rowlabel ${i === highlightRow ? 'hl' : ''}`}>
-                {l}
-              </div>
+              <div key={i} className={`matrix-rowlabel ${i === highlightRow ? 'hl' : ''}`}>{l}</div>
             ))}
           </div>
         )}
         <div>
           {colLabels && (
-            <div className="matrix-collabels" style={{ gridTemplateColumns: `repeat(${data[0].length}, ${cellWidth}px)` }}>
-              {colLabels.map((l, j) => (
-                <div key={j} className="matrix-collabel">
-                  {l}
-                </div>
-              ))}
+            <div className="matrix-collabels" style={columns}>
+              {colLabels.map((l, j) => <div key={j} className="matrix-collabel">{l}</div>)}
             </div>
           )}
           <div className="matrix-bracket">
-            <div
-              className="matrix-grid"
-              style={{ gridTemplateColumns: `repeat(${data[0].length}, ${cellWidth}px)` }}
-            >
+            <div className="matrix-grid" style={columns}>
               {data.map((row, i) =>
                 row.map((v, j) => (
                   <div
                     key={`${i}-${j}`}
-                    className={`matrix-cell ${i === highlightRow ? 'hl' : ''}`}
-                    style={{ background: shade(v) }}
-                    onMouseEnter={() => onRowHover?.(i)}
-                    onMouseLeave={() => onRowHover?.(-1)}
+                    className={`matrix-cell ${i === highlightRow ? 'hl' : ''} ${Number.isFinite(v) ? '' : 'masked'} ${changed?.[i]?.[j] ? 'changed' : ''}`}
+                    style={{ background: heat ? heatColor(v, max) : undefined }}
                   >
                     {onChange ? (
                       <input
                         type="number"
                         step="1"
                         value={v}
+                        aria-label={cellName(i, j)}
                         onChange={(e) => onChange(i, j, e.target.value === '' ? 0 : Number(e.target.value))}
                       />
                     ) : (
@@ -87,6 +89,7 @@ export default function Matrix({
               )}
             </div>
           </div>
+          {heat && <HeatLegend max={max} signed={signed} digits={digits} />}
         </div>
       </div>
     </div>

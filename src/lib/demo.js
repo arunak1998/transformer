@@ -18,10 +18,12 @@ export const WV0 = [[1, 0], [0, 1], [1, 0], [0, 1]]
 
 export const D_MODEL = 4
 
-// Consistent colors for the roles of Q, K and V everywhere on the page.
+// One colour per role, used everywhere on the page (defined in styles.css, light + dark).
 export const ROLE_COLOR = {
-  q: '#ff7ab8',
-  k: '#5ee0ff',
-  v: '#b6ff7a',
-  x: '#a78bfa',
+  q: 'var(--q)',
+  k: 'var(--k)',
+  v: 'var(--v)',
+  x: 'var(--x)',
+  score: 'var(--score)',
+  out: 'var(--out)',
 }

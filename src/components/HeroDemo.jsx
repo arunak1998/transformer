@@ -1,88 +1,96 @@
 import { useEffect, useState } from 'react'
+import useReducedMotion from '../hooks/useReducedMotion'
+import { SvgWordChip } from './WordChip'
+import DataBadge from './DataBadge'
+import cat from '../data/gpt2/cat.json'
+import { percent, tokenLabel } from '../lib/gpt2'
 
-// A looping mini-Transformer: type → tokenize → attend → predict → write.
-const SENTENCE = 'The cat licked its'
-const TOKENS = [
-  { text: 'The', x: 70, color: '#ffc46b' },
-  { text: 'cat', x: 170, color: '#ff7ab8' },
-  { text: 'licked', x: 280, color: '#5ee0ff' },
-  { text: 'its', x: 390, color: '#b6ff7a' },
-]
-const ATTENTION = [0.08, 0.74, 0.14] // how much "its" looks at The / cat / licked
-const NEXT = [['paw', 0.72], ['tail', 0.12], ['fur', 0.09], ['face', 0.07]]
+// A looping mini-Transformer on real GPT-2 numbers: read → attend → predict → write.
+// GPT-2 reads "The cat licked its" as 5 tokens, then guesses what comes next.
+const PROMPT_LENGTH = 5 // The · cat · l · icked · its
+const TOKENS = cat.tokens.slice(0, PROMPT_LENGTH).map((t, i) => ({ text: tokenLabel(t.text), x: 50 + i * 90 }))
+const LAST = PROMPT_LENGTH - 1
+const FOCUS = cat.heads.find((h) => h.kind === 'focus')
+const ATTENTION = cat.attention[FOCUS.layer][FOCUS.head][LAST] // how much "its" looks at each token
+const NEXT = cat.next[LAST]
+const GUESSES = NEXT.top.slice(0, 3).map(([token, p]) => [tokenLabel(token), p])
+const ACTUAL = NEXT.actual // what the real sentence says next: "paw"
+const TYPED = cat.text.slice(0, cat.text.lastIndexOf(' '))
+const WRITTEN = GUESSES[0][0]
 
 // Timeline in ticks of 110 ms.
-const T = { tokens: 22, attend: 34, predict: 50, write: 66, end: 100 }
+const T = { tokens: 22, attend: 34, predict: 50, write: 66, end: 110 }
+const FINAL_FRAME = T.write + 10
 
 const stageOf = (t) => (t >= T.write ? 3 : t >= T.predict ? 2 : t >= T.attend ? 1 : t >= T.tokens ? 0 : -1)
 const STAGES = ['Tokenize', 'Attend', 'Predict', 'Write']
 
 export default function HeroDemo() {
-  const [t, setT] = useState(0)
+  const reducedMotion = useReducedMotion()
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
-    const id = setInterval(() => setT((v) => (v + 1) % T.end), 110)
+    if (reducedMotion) return
+    const id = setInterval(() => setTick((v) => (v + 1) % T.end), 110)
     return () => clearInterval(id)
-  }, [])
+  }, [reducedMotion])
 
+  // With reduced motion, show the finished picture instead of the loop.
+  const t = reducedMotion ? FINAL_FRAME : tick
   const stage = stageOf(t)
-  const typed = SENTENCE.slice(0, Math.min(t, SENTENCE.length))
-  const its = TOKENS[3]
+  const typed = TYPED.slice(0, Math.min(t, TYPED.length))
+  const its = TOKENS[LAST]
 
   return (
-    <div className="hd">
-      <div className="hd-top">
-        <span className="hd-dot" /><span className="hd-dot" /><span className="hd-dot" />
-        <span className="hd-title">transformer.live</span>
-      </div>
-
-      <div className="hd-stages">
+    <figure className="hd" aria-label={`Animation: GPT-2 reads “${TYPED}”, looks mostly at “cat”, and guesses the next word.`}>
+      <ol className="hd-stages" aria-hidden="true">
         {STAGES.map((s, i) => (
-          <span key={s} className={`hd-stage ${i === stage ? 'on' : ''} ${i < stage ? 'done' : ''}`}>{i + 1} {s}</span>
+          <li key={s} className={`hd-stage ${i === stage ? 'on' : ''} ${i < stage ? 'done' : ''}`}>
+            {i < stage ? '✓' : i + 1} {s}
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className="hd-input">
-        <span className="hd-prompt">›</span>
+      <div className="hd-input" aria-hidden="true">
         {typed}
-        {stage === 3 && <span className="hd-new"> paw</span>}
+        {stage === 3 && <span className="hd-new"> {WRITTEN}</span>}
         <span className="hd-caret">▍</span>
       </div>
 
-      <svg viewBox="0 50 460 150" className="hd-svg">
+      <svg viewBox="0 50 460 150" className="hd-svg" aria-hidden="true">
         {stage >= 1 &&
-          TOKENS.slice(0, 3).map((tok, i) => {
+          TOKENS.slice(0, LAST).map((tok, i) => {
             const mid = (tok.x + its.x) / 2
             const lift = 20 + (its.x - tok.x) * 0.18
             return (
-              <g key={tok.text}>
-                <path d={`M ${its.x} 146 Q ${mid} ${146 - lift * 2} ${tok.x} 146`} fill="none" stroke="#ff7ab8"
-                  strokeWidth={1 + ATTENTION[i] * 9} strokeLinecap="round" opacity={0.25 + ATTENTION[i] * 0.75} className="hd-arc" />
-                <text x={mid} y={146 - lift - 8} textAnchor="middle" className="hd-pct">{Math.round(ATTENTION[i] * 100)}%</text>
+              <g key={i}>
+                <path d={`M ${its.x} 146 Q ${mid} ${146 - lift * 2} ${tok.x} 146`} className="hd-arc"
+                  strokeWidth={1 + ATTENTION[i] * 9} opacity={0.3 + ATTENTION[i] * 0.7} />
+                {ATTENTION[i] >= 0.05 && <text x={mid} y={146 - lift - 8} textAnchor="middle" className="hd-pct">{percent(ATTENTION[i])}</text>}
               </g>
             )
           })}
         {stage >= 0 &&
           TOKENS.map((tok, i) => (
-            <g key={tok.text} className="hd-tok" style={{ animationDelay: `${i * 0.12}s` }}>
-              <rect x={tok.x - 42} y="148" width="84" height="38" rx="10" fill={`${tok.color}22`} stroke={tok.color}
-                strokeWidth={stage >= 1 && i === 3 ? 2.5 : 1.2} />
-              <text x={tok.x} y="172" textAnchor="middle" fill={tok.color} className="hd-tok-text">{tok.text}</text>
+            <g key={i} className="hd-tok" style={{ animationDelay: `${i * 0.12}s` }}>
+              <SvgWordChip word={tok.text} x={tok.x} y={148} width={80} height={38} active={stage >= 1 && i === LAST} />
             </g>
           ))}
         {stage === -1 && <text x="230" y="172" textAnchor="middle" className="hd-wait">waiting for text…</text>}
       </svg>
 
-      <div className={`hd-bars ${stage >= 2 ? 'show' : ''}`}>
-        <div className="hd-bars-title">next word?</div>
-        {NEXT.map(([w, p], i) => (
+      <div className={`hd-bars ${stage >= 2 ? 'show' : ''}`} aria-hidden="true">
+        <div className="hd-bars-title">GPT-2’s guesses for the next word</div>
+        {GUESSES.map(([w, p], i) => (
           <div key={w} className={`hd-bar ${i === 0 ? 'win' : ''}`}>
             <span>{w}</span>
-            <div className="hd-track"><div style={{ width: stage >= 2 ? `${p * 100}%` : 0 }} /></div>
-            <b>{Math.round(p * 100)}%</b>
+            <div className="hd-track"><div style={{ width: stage >= 2 ? percent(p / GUESSES[0][1]) : 0 }} /></div>
+            <b>{percent(p)}</b>
           </div>
         ))}
+        <p className="hd-note">The real sentence says “{tokenLabel(ACTUAL.token)}”: GPT-2’s guess number {ACTUAL.rank}, at {percent(ACTUAL.p, 1)}.</p>
       </div>
-    </div>
+      <DataBadge kind="computed">Real GPT-2: its tokens, one attention head (layer {FOCUS.layer}, head {FOCUS.head}) and its guesses.</DataBadge>
+    </figure>
   )
 }

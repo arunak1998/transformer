@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { softmaxRow } from '../lib/linalg'
 import { ROLE_COLOR } from '../lib/demo'
+import { wordColor } from '../lib/wordColors'
+import DataBadge from './DataBadge'
+import WordChip from './WordChip'
 
 // Hand-made example with readable TAGS, so the idea is visible.
 // In a real model, tags are long lists of learned numbers — but the steps are the same.
 const WORDS = ['The', 'cat', 'licked', 'its', 'paw']
-const WORD_COLORS = ['#ffc46b', '#ff7ab8', '#5ee0ff', '#b6ff7a', '#a78bfa']
 
 const QUESTION = [
   'Which noun do I belong to?',
@@ -40,19 +42,19 @@ const RESULT_TEXT = [
 const STEPS = [
   { title: 'Query', color: ROLE_COLOR.q },
   { title: 'Key', color: ROLE_COLOR.k },
-  { title: 'Match', color: '#ffc46b' },
-  { title: 'Softmax', color: '#ff9d5c' },
+  { title: 'Match', color: ROLE_COLOR.score },
+  { title: 'Softmax', color: ROLE_COLOR.score },
   { title: 'Value', color: ROLE_COLOR.v },
 ]
 
 const pct = (x) => `${Math.round(x * 100)}%`
 
 const caption = (step, word, best) => [
-  <>🔎 Every word has a question about the other words: its <b style={{ color: ROLE_COLOR.q }}>Query</b>. “{word}” is searching for the pink tags.</>,
-  <>🏷️ Every word also wears tags saying what it is: its <b style={{ color: ROLE_COLOR.k }}>Key</b>. These are what the questions get matched against.</>,
+  <>🔎 Every word has a question about the other words: its <b>Query</b>. “{word}” is searching for the dashed tags.</>,
+  <>🏷️ Every word also wears tags saying what it is: its <b>Key</b>. These are what the questions get matched against.</>,
   <>✅ Compare the Query tags with every word’s Key tags and <b>count how many match</b>. More matches = higher score. “{word}” matches best with <b>{best}</b>.</>,
-  <>🧮 <b style={{ color: '#ff9d5c' }}>Softmax</b> turns match counts into shares that add up to 100%: first boost each score with e<sup>score</sup> (big scores grow a lot), then divide by the total.</>,
-  <>🥤 Every word pours its <b style={{ color: ROLE_COLOR.v }}>Value</b> (its information) into “{word}”’s glass, as much as its share. The glass is the new meaning of “{word}”.</>,
+  <>🧮 <b>Softmax</b> turns match counts into shares that add up to 100%: first boost each score with e<sup>score</sup> (big scores grow a lot), then divide by the total.</>,
+  <>🥤 Every word pours its <b>Value</b> (its information) into “{word}”’s glass, as much as its share. The glass is the new meaning of “{word}”.</>,
 ][step]
 
 function Tag({ text, kind, match }) {
@@ -64,7 +66,7 @@ function Glass({ shares, word }) {
     <div className="glass-wrap">
       <div className="glass">
         {shares.map((s, j) => (
-          <div key={j} className="glass-layer" style={{ height: `${s * 100}%`, background: WORD_COLORS[j] }}>
+          <div key={j} className="glass-layer" style={{ height: `${s * 100}%`, background: wordColor(WORDS[j]) }}>
             {s > 0.09 && <span>{VALUE[j].emoji} {pct(s)}</span>}
           </div>
         ))}
@@ -104,26 +106,26 @@ export default function QkvStory() {
   const goStep = (i) => { setPlaying(false); setStep(i) }
 
   return (
-    <div className="panel main-panel">
+    <div className="panel">
       <h4 className="qs-sentence">The sentence: “The cat licked its paw”</h4>
       <div className="focus-row">
         <span className="muted">Pick a word to follow:</span>
         {WORDS.map((w, i) => (
-          <button key={w} className={`pill ${i === qi ? 'active' : ''}`} onClick={() => { setQi(i); setPlaying(false) }}>{w}</button>
+          <WordChip key={w} as="button" type="button" word={w} active={i === qi} aria-pressed={i === qi} onClick={() => { setQi(i); setPlaying(false) }} />
         ))}
         <span className="muted small">(start with “its”)</span>
       </div>
 
       <div className="xp-steps">
         {STEPS.map((s, i) => (
-          <button key={s.title} className={`xp-step ${i === step ? 'on' : ''} ${i < step ? 'done' : ''}`} style={{ '--c': s.color }} onClick={() => goStep(i)}>
-            <span>{i + 1}</span>{s.title}
+          <button key={s.title} type="button" aria-current={i === step ? 'step' : undefined} className={`xp-step ${i === step ? 'on' : ''} ${i < step ? 'done' : ''}`} style={{ '--c': s.color }} onClick={() => goStep(i)}>
+            <span>{i < step ? '✓' : i + 1}</span>{s.title}
           </button>
         ))}
-        <button className="btn small-btn" onClick={() => { setStep(0); setPlaying(true) }}>▶ Play</button>
+        <button type="button" className="btn small-btn" onClick={() => { setStep(0); setPlaying(true) }}>▶ Play</button>
       </div>
 
-      <div className="xp-caption" style={{ '--c': STEPS[step].color }}>{caption(step, word, best)}</div>
+      <div className="xp-caption" style={{ '--c': STEPS[step].color }} aria-live="polite">{caption(step, word, best)}</div>
 
       {step <= 2 && (
         <div className="qs-bubble">
@@ -142,10 +144,10 @@ export default function QkvStory() {
         <div className="qs-grid">
           {WORDS.map((w, j) => (
             <div key={w} className="qs-col">
-              <div className={`qs-word ${j === qi ? 'me' : ''}`} style={{ '--c': WORD_COLORS[j] }}>{w}</div>
+              <WordChip word={w} active={j === qi} className="qs-word" />
 
               {(step === 1 || step === 2) && (
-                <div className="qs-card" style={{ '--c': step === 1 ? ROLE_COLOR.k : '#ffc46b' }}>
+                <div className="qs-card" style={{ '--c': step === 1 ? ROLE_COLOR.k : ROLE_COLOR.score }}>
                   <div className="qs-role">{step === 1 ? 'my tags:' : 'matches:'}</div>
                   <div className="qtags col">
                     {KEY_TAGS[j].map((t) => <Tag key={t} text={t} kind="k" match={step === 2 && query.includes(t)} />)}
@@ -160,12 +162,12 @@ export default function QkvStory() {
               )}
 
               {step === 3 && (
-                <div className="qs-card" style={{ '--c': '#ff9d5c' }}>
+                <div className="qs-card" style={{ '--c': ROLE_COLOR.score }}>
                   <div className="qs-math mono">{matches[j]} match{matches[j] === 1 ? '' : 'es'}</div>
                   <div className="qs-math mono">boost: e<sup>{matches[j]}</sup> = {exps[j].toFixed(1)}</div>
                   <div className="qs-math mono">÷ total {total.toFixed(1)}</div>
                   <div className="qs-big">{pct(shares[j])}</div>
-                  <div className="qs-track"><div style={{ width: pct(shares[j]), background: WORD_COLORS[j] }} /></div>
+                  <div className="qs-track"><div style={{ width: pct(shares[j]), background: wordColor(WORDS[j]) }} /></div>
                 </div>
               )}
 
@@ -185,7 +187,7 @@ export default function QkvStory() {
         <>
           <div className="xp-stack">
             {shares.map((w, j) => (
-              <div key={j} style={{ width: pct(w), background: WORD_COLORS[j] }}>{w > 0.07 && `${WORDS[j]} ${pct(w)}`}</div>
+              <div key={j} style={{ width: pct(w), background: wordColor(WORDS[j]) }} title={`${WORDS[j]} ${pct(w)}`}>{w > 0.07 && `${WORDS[j]} ${pct(w)}`}</div>
             ))}
           </div>
           <p className="muted small center">All shares add up to 100%. Words with no match still keep a tiny share.</p>
@@ -212,9 +214,10 @@ export default function QkvStory() {
       )}
 
       <div className="steps-nav qs-nav">
-        <button className="btn ghost" disabled={step === 0} onClick={() => goStep(step - 1)}>← Back</button>
-        <button className="btn" disabled={step === 4} onClick={() => goStep(step + 1)}>Next step →</button>
+        <button type="button" className="btn ghost" disabled={step === 0} onClick={() => goStep(step - 1)}>← Back</button>
+        <button type="button" className="btn" disabled={step === 4} onClick={() => goStep(step + 1)}>Next step →</button>
       </div>
+      <DataBadge>Readable #tags stand in for the learned numbers a real model uses. The softmax is computed for real.</DataBadge>
     </div>
   )
 }

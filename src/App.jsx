@@ -1,56 +1,80 @@
-import SideNav from './components/SideNav'
+import { Suspense, lazy, useCallback, useEffect, useRef } from 'react'
+import Layout from './components/Layout'
+import ChapterFooter from './components/ChapterFooter'
+import ChapterTop from './components/ChapterTop'
+import { ChapterWrapUp } from './components/ChapterGuide'
+import { RunningExampleProvider } from './state/RunningExample'
+import { GUIDE } from './lib/chapterGuide'
+import useRoute from './hooks/useRoute'
+import useTheme from './hooks/useTheme'
+import useCompleted from './hooks/useCompleted'
+import { CHAPTERS, chapterIndex } from './lib/chapters'
 import Hero from './sections/Hero'
-import Overview from './sections/Overview'
-import Tokenizer from './sections/Tokenizer'
-import Embeddings from './sections/Embeddings'
-import Positional from './sections/Positional'
-import SelfAttention from './sections/SelfAttention'
-import MultiHead from './sections/MultiHead'
-import EncoderBlock from './sections/EncoderBlock'
-import Decoder from './sections/Decoder'
-import Generation from './sections/Generation'
-import Recap from './sections/Recap'
-import InterviewPrep from './sections/InterviewPrep'
 
-const NAV = [
-  { id: 'top', num: '✦', label: 'Start' },
-  { id: 'overview', num: '00', label: 'Big picture' },
-  { id: 'tokenizer', num: '01', label: 'Tokenizer' },
-  { id: 'embeddings', num: '02', label: 'Embeddings' },
-  { id: 'positional', num: '03', label: 'Positions' },
-  { id: 'attention', num: '04', label: 'Q · K · V' },
-  { id: 'multihead', num: '05', label: 'Multi-head' },
-  { id: 'encoder', num: '06', label: 'Encoder' },
-  { id: 'decoder', num: '07', label: 'Decoder' },
-  { id: 'generation', num: '08', label: 'Generation' },
-  { id: 'recap', num: '09', label: 'Recap' },
-  { id: 'interview', num: '10', label: 'Interview prep' },
-]
+// Each chapter is its own file, loaded when first needed, so the start screen stays light.
+const LOADERS = {
+  basics: () => import('./sections/Basics'),
+  overview: () => import('./sections/Overview'),
+  tokenizer: () => import('./sections/Tokenizer'),
+  embeddings: () => import('./sections/Embeddings'),
+  positional: () => import('./sections/Positional'),
+  attention: () => import('./sections/SelfAttention'),
+  multihead: () => import('./sections/MultiHead'),
+  encoder: () => import('./sections/EncoderBlock'),
+  decoder: () => import('./sections/Decoder'),
+  generation: () => import('./sections/Generation'),
+  recap: () => import('./sections/Recap'),
+  interview: () => import('./sections/InterviewPrep'),
+}
 
+const SCREENS = {
+  start: Hero,
+  ...Object.fromEntries(Object.entries(LOADERS).map(([id, load]) => [id, lazy(load)])),
+}
+
+// Once the page has settled, fetch the other chapters in the background so moving between them is instant.
+const preloadChapters = () => Object.values(LOADERS).forEach((load) => load())
+
+const SITE_TITLE = 'How Transformers Work — Interactive'
+
+// In the browser: one chapter per screen, chosen by the URL hash.
 export default function App() {
+  const route = useRoute()
+  const toggleTheme = useTheme()
+  const [completed, markCompleted] = useCompleted()
+  const main = useRef(null)
+  const firstRender = useRef(true)
+
+  const index = chapterIndex(route)
+  const Screen = SCREENS[route]
+  const reachEnd = useCallback(() => markCompleted(route), [markCompleted, route])
+
+  useEffect(() => {
+    const id = setTimeout(preloadChapters, 2000)
+    return () => clearTimeout(id)
+  }, [])
+
+  // New chapter: start at the top, update the tab title, and move keyboard focus to it.
+  useEffect(() => {
+    const { label } = CHAPTERS[index]
+    document.title = route === 'start' ? SITE_TITLE : `${label} — How Transformers Work`
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    if (firstRender.current) firstRender.current = false
+    else main.current.focus({ preventScroll: true })
+  }, [route, index])
+
   return (
-    <>
-      <SideNav items={NAV} />
-      <Hero />
-      <main>
-        <Overview />
-        <Tokenizer />
-        <Embeddings />
-        <Positional />
-        <SelfAttention />
-        <MultiHead />
-        <EncoderBlock />
-        <Decoder />
-        <Generation />
-        <Recap />
-        <InterviewPrep />
-      </main>
-      <footer className="footer">
-        <div className="footer-by">
-          Prepared by <b>Arunkumar Ravichandran</b>
-        </div>
-        <div className="footer-note">Based on “Attention Is All You Need”</div>
-      </footer>
-    </>
+    <RunningExampleProvider>
+      <Layout route={route} completed={completed} onToggleTheme={toggleTheme}>
+        <main id="main" ref={main} tabIndex={-1} className="chapter" key={route}>
+          {GUIDE[route] && GUIDE[route].example !== false && <ChapterTop route={route} />}
+          <Suspense fallback={<p className="loading">Loading the chapter…</p>}>
+            <Screen />
+            <ChapterWrapUp id={route} />
+          </Suspense>
+          {route !== 'start' && <ChapterFooter index={index} onReachEnd={reachEnd} />}
+        </main>
+      </Layout>
+    </RunningExampleProvider>
   )
 }
